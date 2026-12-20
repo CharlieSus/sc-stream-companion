@@ -1,34 +1,107 @@
 # SC Stream Companion
 
-Shows your own Star Citizen telemetry as overlay widgets in OBS: vitals, ship status, quantum travel, a contract tracker, and stats for the current stream. You can also build your own widgets.
+Free OBS overlay widgets driven by your own Star Citizen game telemetry: vitals, ship status, quantum travel, contracts, stream stats, and any widget you care to build yourself.
 
-Unofficial. Not endorsed or supported by Roberts Space Industries or Cloud Imperium Games. Free, and it must stay free under the Star Citizen Developer Terms (see `licenses/`).
+Everything runs on your PC. Nothing is uploaded, and there is no account.
 
-## What it does with your data
+![Every widget](docs/all-widgets.png)
 
-- It reads telemetry from the game on this PC and serves the widgets on `127.0.0.1` only.
-- Telemetry data is never sent to another computer. Viewers see only what OBS draws into your video.
-- It never shows your aUEC balance, CrimeStat, handle or shard. "aUEC this stream" is the change since the app started.
-- Location, quantum destination and contract text are off until you turn them on, because they tell viewers where you are.
-- It never sends commands to the game.
+*Screenshots on this page use made-up values on a stand-in background.*
+
+> Unofficial fan project. Not made, endorsed or supported by Roberts Space Industries or Cloud Imperium Games.
+
+## What you get
+
+### A ship panel that reads like a cockpit
+
+Hull, shields, fuel, speed and G-force, with a shield diagram that shows each side of the ship fading and changing colour as it takes damage. Ten warning lights sit alongside and light up when you take a hit or a missile locks on.
+
+![Combat](docs/combat.png)
+
+### Vitals that react
+
+Health, blood oxygen and body temperature change colour as they get dangerous. A line appears when you are intoxicated, and the heartbeat trace runs at your character's heart rate.
+
+![Vitals](docs/vitals-critical.png)
+
+### Widgets that come and go on their own
+
+Tell each widget when to show: on foot, flying, in a turret, during quantum travel, while downed, and more. A widget can also stay hidden until something in it reaches a warning level.
+
+### A builder for your own widgets
+
+Pick from 53 values, put them in any order, and choose rows with bars or big numbers. Each widget has its own title, size and colour.
+
+![Widget builder](docs/builder.png)
+
+### One OBS source for everything
+
+Add a single full-screen Browser source, then drag widgets into place on the setup page. They snap to each other and to the edges of the screen, and changes show on stream straight away.
+
+![Layout editor](docs/layout.png)
+
+![A whole layout](docs/stream.png)
+
+### Also
+
+- **Stream stats:** contracts completed, times downed, deaths, and aUEC earned since you went live. They carry on if the app restarts within 30 minutes.
+- **Your look:** main colour, panel darkness, font, and cut, square or round corners.
+
+## Privacy
+
+- The app reads telemetry from the game on this PC and serves the widgets on `127.0.0.1` only. Other websites and other computers cannot read it.
+- Telemetry is never sent anywhere. Viewers see only what OBS draws into your video.
+- Your aUEC balance, CrimeStat, handle and server are never sent to a widget. "aUEC this stream" is only the change since you started.
+- Location, quantum destination and contract text are off until you switch them on, because they tell viewers where you are. Location is delayed by two minutes by default. The delay helps against stream sniping but does not remove the risk.
+- The app only displays information. It never sends commands to the game.
+- Your game passphrase is stored only in `config.json` next to the app. Do not share that file.
 
 ## Set up
 
-You need [Node.js](https://nodejs.org) 20 or later.
+You need Windows, Star Citizen Alpha 5.0 or later, and [Node.js](https://nodejs.org) 20 or later.
 
-1. Double-click **Start SC Stream Companion.bat**. The first run downloads what the app needs, which takes about a minute.
-2. The setup page opens in your browser. The app keeps running in a minimized window.
+1. Download this project (green **Code** button, then **Download ZIP**) and unzip it.
+2. Double-click **Start SC Stream Companion.bat**. The first run downloads what the app needs, which takes about a minute. The setup page then opens in your browser, and the app keeps running in a minimized window.
 3. In Star Citizen, open **Options > Comms, FOIP, VR & Head Tracking**, set **Game Telemetry** to **Yes**, and click **Game Telemetry Passphrase** to copy it. Leave **Local Services Access** on **Local Only**.
-4. Paste the passphrase into the page and click **Save and connect**.
-5. Build your widgets on the page: pick what each one shows, the order, the layout, the colour and the size. For each widget you can also choose when it is on screen, such as only while flying.
-6. In OBS, add one **Browser** source with the full-screen URL the page shows, sized to your canvas. Then switch widgets on and drag them into place on the page.
+4. Paste the passphrase into the setup page and click **Save and connect**.
+5. In OBS, add one **Browser** source with the full-screen address the page shows, sized to your canvas.
+6. On the setup page, build your widgets, switch them on, and drag them into place.
 
-To stop the app, click **Stop the app** at the top of the page. It runs in a minimized window.
-
+To stop the app, click **Stop the app** at the top of the setup page.
 
 ## Limits
 
 - The telemetry API can change with any game patch. The schema in `proto/` is from SDK 5.0.4.
 - Widgets show nothing while you are in a menu or on a loading screen.
+- This is an early version. If a number does not match your in-game HUD, please open an issue and say which value and which ship.
+
+## Change it, fork it, make it yours
+
+You are welcome to modify this however you like. A quick map:
+
+| Where | What |
+| --- | --- |
+| `src/fields.js` | Every value a widget can show. Add a new one here and it appears in the builder. |
+| `src/state.js` | Turns game frames into what the widgets receive, including the privacy switches and stream stats. |
+| `src/telemetry.js` | The connection to the game. |
+| `src/index.js` | The local web server and settings. |
+| `web/overlay.js`, `web/overlay.css` | How widgets are drawn. |
+| `web/index.html` | The setup page. |
+| `web/canvas.html` | The full-screen page OBS loads. |
+
+Run it from a terminal with `npm install` and then `npm start`.
+
+Two rules come from the Star Citizen Developer Terms, not from this project, and apply to anything built on the telemetry API:
+
+- Telemetry must stay on the player's own device. No relaying it to a server, chat bot or other players.
+- Apps that use it must be free.
+
+Read the terms in `licenses/` before you publish a fork.
+
+## Licence
+
+The code in this project is under the [MIT licence](LICENSE): use it, change it, share it.
+
+The files in `proto/` and `licenses/` come from the Star Citizen SDK and stay under the Star Citizen Developer Terms.
 
 Questions and problems: open an issue on this project's GitHub page.

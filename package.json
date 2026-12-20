@@ -7,7 +7,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "description": "Local OBS overlay widgets for your own Star Citizen telemetry",
   "dependencies": {
     "@grpc/grpc-js": "^1.14.7",
