@@ -24,7 +24,10 @@ body { width: 3000px; }
 .card.fixedw .title b { flex: none; }
 .card.fixedw .title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .card.fixedw .big, .card.fixedw .note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.stats span { max-width: 560px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stats span { max-width: 640px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The title never sets the widget's width either: a long ship name in it is cut short. */
+.title { width: 0; min-width: 100%; box-sizing: border-box; }
+.title b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card::before, .card::after { content: ""; position: absolute; z-index: -1;
   clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
 .card::before { inset: 0; background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.95), rgba(var(--accent-rgb), 0.22) 38%, rgba(var(--accent-rgb), 0.14) 68%, rgba(var(--accent-rgb), 0.7)); }

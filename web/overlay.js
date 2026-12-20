@@ -96,7 +96,7 @@ function buildPanel(def) {
     else if (f.kind === 'faces' && !tiles) wide = `<div class="shieldmap" ${at}></div>`;
     else if (f.kind === 'faces') wide = `<div class="row" ${at}><span class="lbl">${tiles ? esc(f.label) : ''}</span><span class="faces"></span><span></span></div>`;
     else if (f.kind === 'ann') wide = `<div class="ann" ${at}></div>`;
-    else if (tiles) html = `<div data-f="${id}" data-k="tile" hidden><span></span><small>${esc(f.label)}</small></div>`;
+    else if (tiles) html = `<div data-f="${id}" data-k="tile" hidden><span style="width:${tileWidth(id, f)}ch"></span><small>${esc(f.label)}</small></div>`;
     else if (f.kind === 'bar') html = `<div class="row" ${at}><span class="lbl">${esc(f.label)}</span><span class="bar"><i></i></span><span class="val"></span></div>`;
     else html = `<div class="row vrow" ${at}><span class="lbl">${esc(f.label)}</span><span class="val"></span></div>`;
     if (f.kind === 'faces' && !tiles) left += wide;
@@ -151,6 +151,13 @@ function shieldMap(faces) {
   }).join('');
   return `<svg viewBox="0 0 200 120" width="200" height="120"><polygon class="hullshape" points="100,38 106,54 120,70 108,70 104,80 96,80 92,70 80,70 94,54"/>${arcs}</svg>`;
 }
+
+// A big-number tile is always the same width, however long its value is right now, so a widget
+// never changes size on stream (a long ship name is cut with "..." instead). Widths are in characters.
+const TILE_CH = { ship_name: 34, location_full: 30, contract_title: 28, contract_objective: 30, location: 18, qt_dest: 18, weapon_preset: 14,
+  uec_net: 10, intox: 11, speed: 8, altitude: 8, radar_alt: 8, vspeed: 8, ext_temp: 8, stream_time: 7, ping: 6, g: 6, g_max: 6,
+  heading: 4, fps: 4, server_fps: 4, heart_rate: 4, deaths: 3, downs: 3, contracts: 3 };
+const tileWidth = (id, f) => TILE_CH[id] || (f.kind === 'bar' ? 5 : 7);
 
 function renderPanel(s) {
   const def = panels.find((p) => p.id === panelId);
@@ -236,9 +243,9 @@ const FIXED = {
   session(s) {
     const x = s.session;
     if (!x) return null;
-    const uec = x.uecNet == null ? '' : `<div><span>${x.uecNet >= 0 ? '+' : '−'}${Math.abs(x.uecNet).toLocaleString('en-US')}</span><small>aUEC this stream</small></div>`;
+    const uec = x.uecNet == null ? '' : `<div><span style="width:10ch">${x.uecNet >= 0 ? '+' : '−'}${Math.abs(x.uecNet).toLocaleString('en-US')}</span><small>aUEC this stream</small></div>`;
     return `<div class="title"><b>This stream</b><span>${clock((Date.now() - x.startedAt) / 1000)}</span></div>
-      <div class="stats"><div><span>${x.contracts}</span><small>Contracts</small></div><div><span>${x.downs}</span><small>Downed</small></div><div><span>${x.deaths}</span><small>Deaths</small></div>${uec}</div>`;
+      <div class="stats"><div><span style="width:3ch">${x.contracts}</span><small>Contracts</small></div><div><span style="width:3ch">${x.downs}</span><small>Downed</small></div><div><span style="width:3ch">${x.deaths}</span><small>Deaths</small></div>${uec}</div>`;
   },
   location(s) {
     const l = s.location;
