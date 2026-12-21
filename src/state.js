@@ -13,6 +13,8 @@ class Tracker {
     this.locShown = null;
     this.lastSeq = -1;
     this.down = false; // downed or dead, until the next respawn
+    this.speedVeh = null; // the vehicle the speed dial is scaled for
+    this.speedTop = 0; // fastest it has gone (outside quantum travel)
   }
 
   snapshot() { return { session: this.session, firstUec: this.firstUec }; }
@@ -124,13 +126,24 @@ class Tracker {
     const veh = (frame.vehicle && frame.vehicle.state) || null;
     Object.assign(ctx, {
       v: actor.vitals, env: actor.environment, st, veh,
-      ins: veh && veh.flight && veh.flight.instruments, fs: veh && veh.flight && veh.flight.state,
+      ins: veh && veh.flight && veh.flight.instruments, fs: veh && veh.flight && veh.flight.state, fset: veh && veh.flight && veh.flight.settings,
+      down: this.down,
       wf: frame.weapons || null, dbg: (frame.game && frame.game.debug) || null,
       loc: this.locShown, contract: tracked ? this.contract : null, turret: !!frame.turret,
     });
 
     const qt = veh && veh.quantum_travel;
     ctx.qtActive = !!qt && ['aligning', 'traveling'].includes(short(qt.state, 'QUANTUM_TRAVEL_STATE_'));
+
+    // The speed dial has no fixed top: the game does not send a vehicle's top speed. So the dial
+    // is scaled to the next round step above the fastest this vehicle has gone.
+    if (veh && ctx.ins) {
+      if (veh.class_name !== this.speedVeh) { this.speedVeh = veh.class_name; this.speedTop = 0; }
+      // Quantum travel and the slow-down after it are far beyond normal flight, so they do not count.
+      const speed = ctx.ins.speed || 0, quantum = !!qt && ['aligning', 'traveling', 'cooldown'].includes(short(qt.state, 'QUANTUM_TRAVEL_STATE_'));
+      if (!quantum && speed <= 3000) this.speedTop = Math.max(this.speedTop, speed);
+      ctx.speedScale = [50, 100, 250, 500, 1000, 1500, 3000].find((s) => s >= this.speedTop);
+    }
     if (show.quantum && qt) {
       const state = short(qt.state, 'QUANTUM_TRAVEL_STATE_');
       if (state === 'aligning' || state === 'traveling') {

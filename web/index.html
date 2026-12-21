@@ -60,6 +60,7 @@
 
   .pcard { display: grid; grid-template-columns: minmax(360px, 480px) minmax(0, 1fr); gap: 22px; border: 1px solid rgba(var(--a-rgb), 0.18); background: rgba(4, 12, 18, 0.6); padding: 16px 18px; margin-bottom: 14px; }
   .pcard iframe { width: 100%; height: 100%; min-height: 300px; border: 0; display: block; }
+  .pcard.wide { grid-template-columns: minmax(0, 1fr); } .pcard.wide iframe { min-height: 110px; height: 110px; }
   .pcard .head { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
   .items { list-style: none; margin: 0 0 10px; padding: 0; }
   .items li { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid rgba(var(--a-rgb), 0.12); color: var(--ink); margin: 0; }
@@ -107,6 +108,8 @@
   <label>Panel darkness <input type="range" id="opacity" min="0" max="100" step="2"> <small id="opacityText"></small></label>
   <label>Font <select id="font"><option value="bahnschrift">Technical (Bahnschrift)</option><option value="segoe">Clean (Segoe UI)</option><option value="mono">Terminal (Consolas)</option><option value="serif">Serif (Georgia)</option></select></label>
   <label>Corners <select id="corners"><option value="cut">Cut</option><option value="round">Rounded</option><option value="square">Square</option></select></label>
+  <h3>Extras <small>all optional</small></h3>
+  <div id="extras"></div>
 </section>
 <section>
   <h2><i>02</i>What viewers may see</h2>
@@ -120,7 +123,7 @@
 
 <section>
   <h2 id="build"><i>03</i>Build your widgets</h2>
-  <p>Pick what goes in each widget and in what order. The preview shows every row; on stream, a row appears only while the game has a value for it, and the whole widget slides away when it has nothing to show.</p>
+  <p>Pick what goes in each widget and in what order. The preview shows every row; on stream, a row appears only while the game has a value for it, and the whole widget slides away when it has nothing to show. In the Dials layout, anything with a scale becomes a gauge and the rest stay as big numbers.</p>
   <div id="panels"></div>
   <button class="primary" id="addPanel">+ New widget</button>
 </section>
@@ -151,6 +154,17 @@ const TOGGLES = [
   ['uec', 'aUEC earned this stream', 'change only, never your balance'], ['contract', 'Contract text', 'can name places'], ['location', 'Location and quantum destination', 'delayed'],
 ];
 const SIZES = [[0.75, 'Small'], [1, 'Normal'], [1.25, 'Large'], [1.5, 'Larger'], [2, 'Huge']];
+// Look extras: each one is a switch in the app's style settings, off until ticked.
+const EXTRAS = [
+  ['ghost', 'Damage ghost on bars', 'the part you lost stays lit for a moment'],
+  ['pulse', 'Red pulsing frame when something is critical'],
+  ['edgeSlide', 'Slide in from the nearest screen edge', 'full-screen source; otherwise from the left'],
+  ['shieldPlus', 'Detailed shield diagram', 'hit flash, hull % in the middle, ground vehicle outline'],
+  ['liveTrace', 'Heartbeat trace follows health', 'health colour, flat line while downed'],
+];
+const LAYOUTS = [['rows', 'Rows with bars'], ['side', 'Rows, warning lights on the right'], ['tiles', 'Big numbers'], ['dials', 'Dials and big numbers'], ['strip', 'Strip (one thin row)']];
+// What a layout cannot draw, by the kind of item.
+const LEFT_OUT = { strip: ['weapons', 'lamps'] };
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const api = (path, body) => fetch(path, body ? { method: 'POST', body: JSON.stringify(body) } : undefined).then((r) => r.json());
@@ -172,6 +186,7 @@ function show(c) {
   $('opacityText').textContent = c.style.opacity + '%';
   $('font').value = c.style.font;
   $('corners').value = c.style.corners;
+  $('extras').innerHTML = EXTRAS.map(([k, name, note]) => `<label><input type="checkbox" data-k="${k}" ${c.style[k] ? 'checked' : ''}> ${name}${note ? `<small>(${note})</small>` : ''}</label>`).join('');
   $('toggles').innerHTML = TOGGLES.map(([k, name, note]) => `<label><input type="checkbox" data-k="${k}" ${c.show[k] ? 'checked' : ''}> ${name}${note ? `<small>(${note})</small>` : ''}</label>`).join('');
   showPanels();
   showLayout();
@@ -185,6 +200,7 @@ $('opacity').onchange = () => save({ style: { opacity: Number($('opacity').value
 $('opacity').oninput = () => { $('opacityText').textContent = $('opacity').value + '%'; };
 $('font').onchange = () => save({ style: { font: $('font').value } });
 $('corners').onchange = () => save({ style: { corners: $('corners').value } });
+$('extras').onchange = (e) => save({ style: { [e.target.dataset.k]: e.target.checked } });
 $('saveGame').onclick = () => save({ game: { addr: $('addr').value, passphrase: $('pass').value } }).then(() => { $('pass').value = ''; });
 $('reset').onclick = () => api('/api/session/reset', {});
 $('quit').onclick = () => api('/api/quit', {}).then(() => { document.body.innerHTML = '<div class="wrap"><p class="lede">SC Stream Companion has stopped. Your overlays are off. Run the start file again to bring it back.</p></div>'; });
@@ -193,9 +209,10 @@ $('quit').onclick = () => api('/api/quit', {}).then(() => { document.body.innerH
 // Each card keeps its preview frame; only the controls are redrawn, so the preview does not reload.
 function controls(p) {
   const off = (f) => f.gate && !cfg.show[f.gate];
+  const leftOut = (f) => (LEFT_OUT[p.layout] || []).includes(f.kind);
   const items = p.items.map((id, i) => {
     const f = byId[id];
-    return `<li class="${off(f) ? 'off' : ''}"><span>${esc(f.label)}${off(f) ? ' <small>(switched off in 02)</small>' : f.note ? ` <small>(${esc(f.note)})</small>` : ''}</span>
+    return `<li class="${off(f) || leftOut(f) ? 'off' : ''}"><span>${esc(f.label)}${off(f) ? ' <small>(switched off in 02)</small>' : leftOut(f) ? ' <small>(does not fit in this layout)</small>' : f.note ? ` <small>(${esc(f.note)})</small>` : ''}</span>
       <button class="mini" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="Move up">▲</button>
       <button class="mini" data-act="down" data-i="${i}" ${i === p.items.length - 1 ? 'disabled' : ''} title="Move down">▼</button>
       <button class="mini" data-act="remove" data-i="${i}" title="Remove">✕</button></li>`;
@@ -206,7 +223,7 @@ function controls(p) {
   }).join('');
   return `<div class="head">
       <input type="text" data-act="title" value="${esc(p.title)}" size="14" maxlength="40" title="Widget title" placeholder="Title">
-      <select data-act="layout" title="Layout"><option value="rows" ${p.layout === 'rows' ? 'selected' : ''}>Rows with bars</option><option value="side" ${p.layout === 'side' ? 'selected' : ''}>Rows, warning lights on the right</option><option value="tiles" ${p.layout === 'tiles' ? 'selected' : ''}>Big numbers</option></select>
+      <select data-act="layout" title="Layout">${LAYOUTS.map(([v, n]) => `<option value="${v}" ${p.layout === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <select data-act="scale" title="Size">${SIZES.map(([v, n]) => `<option value="${v}" ${Number(p.scale) === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <input type="color" data-act="accent" value="${p.accent || cfg.accent}" title="Widget colour">${p.accent ? '<button class="mini" data-act="accentReset" title="Use the main colour">main</button>' : ''}
     </div>
@@ -215,6 +232,7 @@ function controls(p) {
     <h3>Show while <small>none lit = always</small></h3>
     ${ctxChips(p.showIn, 'data-act="ctx"')}
     <label><input type="checkbox" data-act="warn" ${p.showWhen === 'warn' ? 'checked' : ''}> Only when something in it reaches a warning level</label>
+    <label><input type="checkbox" data-act="big" ${p.big ? 'checked' : ''}> Large text <small>(easier to read on a compressed stream)</small></label>
     <div class="urlrow"><code>${urlFor(p)}</code><button data-act="copy">Copy URL</button><button class="danger" data-act="delete">Delete</button></div>
     <p><small>As its own OBS Browser source, set the size to <b class="size">measuring…</b>. In the stream layout below, sizing is automatic.</small></p>`;
 }
@@ -230,6 +248,7 @@ function showPanels() {
       card.innerHTML = `<div class="ctl"></div><iframe class="glass" src="${urlFor(p)}&edit=1" title="Preview"></iframe>`;
       host.appendChild(card);
     }
+    card.classList.toggle('wide', p.layout === 'strip');
     // Leave the controls alone while someone is typing in them.
     if (!card.contains(document.activeElement) || document.activeElement.type !== 'text') card.querySelector('.ctl').innerHTML = controls(p);
   });
@@ -256,6 +275,7 @@ function onPanelAction(e) {
     else if (act === 'scale') p.scale = Number(el.value);
     else if (act === 'accent') p.accent = el.value;
     else if (act === 'warn') p.showWhen = el.checked ? 'warn' : 'always';
+    else if (act === 'big') p.big = el.checked;
     else if (act === 'add' && el.value) p.items.push(el.value);
     else return;
   }

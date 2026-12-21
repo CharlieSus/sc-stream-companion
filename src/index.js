@@ -27,7 +27,9 @@ const DEFAULTS = {
   show: { vitals: true, ship: true, quantum: true, session: true, uec: true, contract: false, location: false },
   locationDelaySec: 120,
   accent: '#35c8ff',
-  style: { opacity: 78, font: 'bahnschrift', corners: 'cut' },
+  // The last five are extras, all off until chosen: damage ghost on bars, red pulse when critical, slide in from
+  // the nearest screen edge, the detailed shield diagram, and a heartbeat trace that follows health.
+  style: { opacity: 78, font: 'bahnschrift', corners: 'cut', ghost: false, pulse: false, edgeSlide: false, shieldPlus: false, liveTrace: false },
   panels: DEFAULT_PANELS,
   // One full-screen Browser source: which widgets are on it and where.
   layout: { width: 1920, height: 1080, items: {} },
@@ -41,6 +43,7 @@ function cleanStyle(s = {}) {
     opacity: num(s.opacity, 0, 100, DEFAULTS.style.opacity),
     font: FONTS.includes(s.font) ? s.font : DEFAULTS.style.font,
     corners: ['cut', 'round', 'square'].includes(s.corners) ? s.corners : DEFAULTS.style.corners,
+    ghost: s.ghost === true, pulse: s.pulse === true, edgeSlide: s.edgeSlide === true, shieldPlus: s.shieldPlus === true, liveTrace: s.liveTrace === true,
   };
 }
 function cleanLayout(l = {}) {

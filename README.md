@@ -30,7 +30,9 @@ Tell each widget when to show: on foot, flying, in a turret, during quantum trav
 
 ### A builder for your own widgets
 
-Pick from 53 values, put them in any order, and choose rows with bars or big numbers. Each widget has its own title, size and colour.
+Pick from 56 values, put them in any order, and choose a layout: rows with bars, big numbers, dial gauges, or one thin strip for the edge of the screen. Each widget has its own title, size and colour, and a large-text option that stays readable on a compressed stream.
+
+Ship values include a weapon rack (each weapon: powered, ready), power lamps and flight assist lamps.
 
 ![Widget builder](docs/builder.png)
 
@@ -46,6 +48,7 @@ Add a single full-screen Browser source, then drag widgets into place on the set
 
 - **Stream stats:** contracts completed, times downed, deaths, and aUEC earned since you went live. They carry on if the app restarts within 30 minutes.
 - **Your look:** main colour, panel darkness, font, and cut, square or round corners.
+- **Optional extras, all off until you tick them:** a damage ghost on bars, a red pulsing frame when something is critical, widgets that slide in from the nearest screen edge, a detailed shield diagram (hit flash, hull percentage, ground vehicle outline), and a heartbeat trace that follows your health and goes flat while you are downed.
 
 ## Privacy
 

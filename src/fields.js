@@ -1,6 +1,7 @@
 // The catalog of fields a streamer can put in a widget.
 // Each field reads the telemetry frame and returns null (nothing to show) or
 //   { t: text, r?: 0..1 for a bar, lv?: '' | 'warn' | 'danger' | 'crit', ...extras }.
+// A field marked `dial` also returns d: 0..1, its place on a dial gauge (bars use r for that).
 // `gate` names the "what viewers see" switch that must be on for the field to be sent at all.
 // Deliberately not in the catalog: aUEC balance, CrimeStat, player handle, shard.
 
@@ -32,13 +33,19 @@ function tempLevel(t) {
   return t <= 34 || t >= 40 ? 'crit' : t <= 35 || t >= 39 ? 'danger' : t <= 35.5 || t >= 38 ? 'warn' : '';
 }
 const INTOX = [null, ['MILD', 'warn'], ['INTOXICATED', 'danger'], ['OVERDOSED', 'crit']];
+// Lamp grids: the labels are fixed here, and each frame only says which lamps are lit.
+const POWER = [['powerplants', 'PLANT'], ['engines', 'ENGINE'], ['weapons', 'WEAPON'], ['coolers', 'COOLER'], ['life_support', 'LIFE'],
+  ['gravity_generators', 'GRAVITY'], ['sensors', 'SENSOR'], ['shield_generators', 'SH GEN'], ['shield_emitters', 'SH EMIT']];
+const ASSISTS = [['ifcs_coupled', 'COUPLED'], ['ifcs_cruise_mode', 'CRUISE'], ['ifcs_speed_limiter', 'LIMITER'], ['ifcs_g_safe', 'G-SAFE'], ['ifcs_esp', 'ESP'],
+  ['ifcs_proximity_assist', 'PROX'], ['ifcs_gravity_compensation', 'GRAV CMP'], ['ifcs_stability', 'STABILITY'], ['ifcs_wind_compensation', 'WIND CMP']];
 const cm = (c, type) => {
   const pods = ((c.wf && c.wf.countermeasures) || []).filter((p) => p.type === 'COUNTERMEASURE_TYPE_' + type);
   return pods.length ? val(pods.reduce((n, p) => n + p.amount, 0)) : null;
 };
 
-// c = { v: vitals, env, st: actor state, veh: vehicle state, ins: instruments, fs: flight state,
-//       wf: weapons frame, dbg: debug info, session, loc: delayed location names, contract }
+// c = { v: vitals, env, st: actor state, veh: vehicle state, ins: instruments, fs: flight state, fset: flight settings,
+//       wf: weapons frame, dbg: debug info, session, loc: delayed location names, contract,
+//       down: downed or dead, speedScale: top of the speed dial for this vehicle }
 const FIELDS = [
   // ── Player ──
   { id: 'health', label: 'Health', group: 'Player', gate: 'vitals', kind: 'bar', get: (c) => c.v && bar(ratio(c.v.health)) },
@@ -47,8 +54,8 @@ const FIELDS = [
     const t = c.v && c.v.body_temperature && c.v.body_temperature.current;
     return t ? { r: clamp((t - 30) / 12), t: t.toFixed(1) + '°', lv: tempLevel(t) } : null;
   } },
-  { id: 'heart_rate', label: 'Heart rate', group: 'Player', gate: 'vitals', kind: 'value', get: (c) => c.v && val(Math.round(c.v.heart_rate) + ' BPM') },
-  { id: 'heart_trace', label: 'Heartbeat trace', group: 'Player', gate: 'vitals', kind: 'ecg', get: (c) => c.v && { t: String(Math.round(c.v.heart_rate)), n: c.v.heart_rate } },
+  { id: 'heart_rate', label: 'Heart rate', group: 'Player', gate: 'vitals', kind: 'value', dial: true, get: (c) => c.v && { ...val(Math.round(c.v.heart_rate) + ' BPM'), d: clamp((c.v.heart_rate - 40) / 140) } },
+  { id: 'heart_trace', label: 'Heartbeat trace', group: 'Player', gate: 'vitals', kind: 'ecg', get: (c) => c.v && { t: String(Math.round(c.v.heart_rate)), n: c.v.heart_rate, hl: low(ratio(c.v.health) ?? 1), down: !!c.down } },
   { id: 'hunger', label: 'Hunger', group: 'Player', gate: 'vitals', kind: 'bar', get: (c) => c.v && bar(ratio(c.v.hunger), low(ratio(c.v.hunger) ?? 1, 0.25, 0.1, 0.05)) },
   { id: 'thirst', label: 'Thirst', group: 'Player', gate: 'vitals', kind: 'bar', get: (c) => c.v && bar(ratio(c.v.thirst), low(ratio(c.v.thirst) ?? 1, 0.25, 0.1, 0.05)) },
   { id: 'intox', label: 'Drugs', group: 'Player', gate: 'vitals', kind: 'value', note: 'shown only when intoxicated', get: (c) => { const x = c.v && INTOX[c.v.intoxication_level]; return x ? val(x[0], x[1]) : null; } },
@@ -66,13 +73,13 @@ const FIELDS = [
   { id: 'ship_name', label: 'Ship', group: 'Ship', gate: 'ship', kind: 'value', get: (c) => c.veh && val(c.veh.name || c.veh.class_name) },
   { id: 'hull', label: 'Hull', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => (c.veh && has(c.veh, 'health') ? bar(c.veh.health) : null) },
   { id: 'shields', label: 'Shields', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => c.veh && c.veh.shields && bar(c.veh.shields.level) },
-  { id: 'shield_faces', label: 'Shield faces', group: 'Ship', gate: 'ship', kind: 'faces', get: (c) => (c.veh && c.veh.shields && c.veh.shields.faces.length > 1 ? { t: '', faces: c.veh.shields.faces.map((f) => ({ r: clamp(f), lv: low(f) })) } : null) },
+  { id: 'shield_faces', label: 'Shield faces', group: 'Ship', gate: 'ship', kind: 'faces', get: (c) => (c.veh && c.veh.shields && c.veh.shields.faces.length > 1 ? { t: '', faces: c.veh.shields.faces.map((f) => ({ r: clamp(f), lv: low(f) })), hull: has(c.veh, 'health') ? { r: clamp(c.veh.health), lv: low(c.veh.health) } : null, veh: c.veh.type === 'VEHICLE_TYPE_GROUND' ? 'ground' : 'ship' } : null) },
   { id: 'h2', label: 'Hydrogen', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => c.ins && bar(c.ins.hydrogen_fuel) },
   { id: 'qfuel', label: 'Quantum', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => (c.ins && has(c.ins, 'quantum_fuel') ? bar(c.ins.quantum_fuel) : null) },
   { id: 'boost', label: 'Boost', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => c.ins && c.ins.boost && bar(c.ins.boost.reserves, c.ins.boost.critical ? 'crit' : '') },
-  { id: 'speed', label: 'Speed', group: 'Ship', gate: 'ship', kind: 'value', get: (c) => c.ins && val(Math.round(c.ins.speed) + ' m/s') },
-  { id: 'g', label: 'G-force', group: 'Ship', gate: 'ship', kind: 'value', get: (c) => c.ins && c.ins.g_meter && num(c.ins.g_meter.current, 1, 'G') },
-  { id: 'g_max', label: 'Peak G', group: 'Ship', gate: 'ship', kind: 'value', get: (c) => c.ins && c.ins.g_meter && num(c.ins.g_meter.max, 1, 'G') },
+  { id: 'speed', label: 'Speed', group: 'Ship', gate: 'ship', kind: 'value', dial: true, get: (c) => c.ins && { ...val(Math.round(c.ins.speed) + ' m/s'), d: clamp(c.ins.speed / (c.speedScale || 250)) } },
+  { id: 'g', label: 'G-force', group: 'Ship', gate: 'ship', kind: 'value', dial: true, get: (c) => c.ins && c.ins.g_meter && { ...num(c.ins.g_meter.current, 1, 'G'), d: clamp(c.ins.g_meter.current / 8) } },
+  { id: 'g_max', label: 'Peak G', group: 'Ship', gate: 'ship', kind: 'value', dial: true, get: (c) => c.ins && c.ins.g_meter && { ...num(c.ins.g_meter.max, 1, 'G'), d: clamp(c.ins.g_meter.max / 8) } },
   { id: 'altitude', label: 'Altitude', group: 'Ship', gate: 'ship', kind: 'value', get: (c) => (c.ins && has(c.ins, 'altitude') ? val(distance(c.ins.altitude)) : null) },
   { id: 'radar_alt', label: 'Radar alt', group: 'Ship', gate: 'ship', kind: 'value', get: (c) => (c.ins && has(c.ins, 'altitude') ? val(distance(c.ins.radar_altitude)) : null) },
   { id: 'vspeed', label: 'Climb', group: 'Ship', gate: 'ship', kind: 'value', get: (c) => (c.ins && has(c.ins, 'altitude') ? val(Math.round(c.ins.vertical_speed_indicator) + ' m/s') : null) },
@@ -89,6 +96,15 @@ const FIELDS = [
   { id: 'decoys', label: 'Decoys', group: 'Ship', gate: 'ship', kind: 'value', get: (c) => cm(c, 'DECOY') },
   { id: 'noise', label: 'Noise', group: 'Ship', gate: 'ship', kind: 'value', get: (c) => cm(c, 'NOISE') },
   { id: 'weapon_preset', label: 'Weapons', group: 'Ship', gate: 'ship', kind: 'value', get: (c) => c.wf && val(c.wf.preset_name) },
+  { id: 'weapon_rack', label: 'Weapon rack', group: 'Ship', gate: 'ship', kind: 'weapons', note: 'each weapon: powered, ready', get: (c) => {
+    const w = c.wf && c.wf.weapons;
+    return w && w.length ? { t: '', list: w.slice(0, 8).map((x) => ({ n: x.name, p: !!x.is_powered, r: !!x.ready_to_fire, in: !!x.contained_in_preset })) } : null;
+  } },
+  { id: 'power', label: 'Power lamps', group: 'Ship', gate: 'ship', kind: 'lamps', lamps: POWER.map((x) => x[1]), note: 'which systems have power',
+    get: (c) => (c.veh && c.veh.power ? { t: '', s: POWER.map(([k]) => (c.veh.power[k] ? 'on' : '')) } : null) },
+  // Each assist is lit while active, outlined while switched on but not in effect, dim when off.
+  { id: 'assists', label: 'Flight assist lamps', group: 'Ship', gate: 'ship', kind: 'lamps', lamps: ASSISTS.map((x) => x[1]), note: 'coupled, cruise, G-safe…',
+    get: (c) => (c.fset ? { t: '', s: ASSISTS.map(([k]) => { const a = c.fset[k]; return a && a.active ? 'on' : a && a.enabled ? 'en' : ''; }) } : null) },
 
   // ── This stream ──
   { id: 'deaths', label: 'Deaths', group: 'This stream', gate: 'session', kind: 'value', always: true, get: (c) => val(c.session.deaths) },
@@ -98,7 +114,7 @@ const FIELDS = [
   { id: 'uec_net', label: 'aUEC earned', group: 'This stream', gate: 'uec', kind: 'value', always: true, note: 'change only, never your balance', get: (c) => val((c.session.uecNet >= 0 ? '+' : '−') + Math.abs(c.session.uecNet).toLocaleString('en-US')) },
 
   // ── Performance (needs "Game Telemetry Debug Info" set to Yes in the game) ──
-  { id: 'fps', label: 'FPS', group: 'Performance', gate: null, kind: 'value', note: 'needs Game Telemetry Debug Info', get: (c) => c.dbg && val(Math.round(c.dbg.fps)) },
+  { id: 'fps', label: 'FPS', group: 'Performance', gate: null, kind: 'value', dial: true, note: 'needs Game Telemetry Debug Info', get: (c) => c.dbg && { ...val(Math.round(c.dbg.fps)), d: clamp(c.dbg.fps / 120) } },
   { id: 'ping', label: 'Ping', group: 'Performance', gate: null, kind: 'value', note: 'needs Game Telemetry Debug Info', get: (c) => c.dbg && c.dbg.network && val(Math.round(c.dbg.network.ping_ms) + ' ms') },
   { id: 'packet_loss', label: 'Packet loss', group: 'Performance', gate: null, kind: 'value', note: 'needs Game Telemetry Debug Info', get: (c) => c.dbg && c.dbg.network && val(c.dbg.network.packet_loss_percent.toFixed(1) + '%', c.dbg.network.packet_loss_percent >= 2 ? 'warn' : '') },
   { id: 'server_fps', label: 'Server FPS', group: 'Performance', gate: null, kind: 'value', note: 'needs Game Telemetry Debug Info', get: (c) => c.dbg && c.dbg.server && val(Math.round(c.dbg.server.fps), c.dbg.server.fps < 10 ? 'warn' : '') },
@@ -113,7 +129,7 @@ const FIELDS = [
 ];
 
 const BY_ID = new Map(FIELDS.map((f) => [f.id, f]));
-const PUBLIC = FIELDS.map(({ id, label, group, gate, kind, note }) => ({ id, label, group, gate, kind, note: note || '' }));
+const PUBLIC = FIELDS.map(({ id, label, group, gate, kind, note, dial, lamps }) => ({ id, label, group, gate, kind, note: note || '', ...(dial ? { dial: true } : {}), ...(lamps ? { lamps } : {}) }));
 
 // What the player can be doing. A widget can be set to show only during some of these.
 const CONTEXTS = [
@@ -134,7 +150,8 @@ function cleanPanels(input) {
       id: p.id,
       title: String(p.title ?? '').slice(0, 40),
       ...(BY_ID.has(p.titleField) ? { titleField: p.titleField } : {}),
-      layout: ['rows', 'side', 'tiles'].includes(p.layout) ? p.layout : 'rows',
+      layout: ['rows', 'side', 'tiles', 'strip', 'dials'].includes(p.layout) ? p.layout : 'rows',
+      ...(p.big === true ? { big: true } : {}),   // large text
       scale: Number.isFinite(scale) ? Math.min(2.5, Math.max(0.5, scale)) : 1,
       accent: typeof p.accent === 'string' && /^#[0-9a-f]{6}$/i.test(p.accent) ? p.accent : '',
       showWhen: p.showWhen === 'warn' ? 'warn' : 'always',
