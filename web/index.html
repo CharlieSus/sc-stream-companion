@@ -162,7 +162,21 @@ const EXTRAS = [
   ['shieldPlus', 'Detailed shield diagram', 'hit flash, hull % in the middle, ground vehicle outline'],
   ['liveTrace', 'Heartbeat trace follows health', 'health colour, flat line while downed'],
 ];
-const LAYOUTS = [['rows', 'Rows with bars'], ['side', 'Rows, warning lights on the right'], ['tiles', 'Big numbers'], ['dials', 'Dials and big numbers'], ['strip', 'Strip (one thin row)']];
+// The layout list is worded for what is in the widget: no "bars" without a bar, no "warning lights" without any.
+// A layout that would look the same as another for this widget is left out, unless it is the one in use.
+function layoutChoices(p) {
+  const fs = p.items.map((id) => byId[id]).filter(Boolean);
+  const bars = fs.some((f) => f.kind === 'bar'), lights = fs.some((f) => f.kind === 'ann');
+  const gauges = fs.some((f) => f.kind === 'bar' || f.dial), numbers = fs.some((f) => f.kind === 'value' && !f.dial);
+  const list = [['rows', bars ? 'Rows with bars' : 'Rows']];
+  if (lights) list.push(['side', (bars ? 'Rows with bars' : 'Rows') + ', warning lights on the right']);
+  else if (p.layout === 'side') list.push(['side', 'Rows (no warning lights in this widget)']);
+  list.push(['tiles', 'Big numbers']);
+  if (gauges) list.push(['dials', numbers ? 'Dials and big numbers' : 'Dials']);
+  else if (p.layout === 'dials') list.push(['dials', 'Big numbers (nothing here has a dial)']);
+  list.push(['strip', 'Strip (one thin row)']);
+  return list;
+}
 // What a layout cannot draw, by the kind of item.
 const LEFT_OUT = { strip: ['weapons', 'lamps'] };
 const $ = (id) => document.getElementById(id);
@@ -223,7 +237,7 @@ function controls(p) {
   }).join('');
   return `<div class="head">
       <input type="text" data-act="title" value="${esc(p.title)}" size="14" maxlength="40" title="Widget title" placeholder="Title">
-      <select data-act="layout" title="Layout">${LAYOUTS.map(([v, n]) => `<option value="${v}" ${p.layout === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <select data-act="layout" title="Layout">${layoutChoices(p).map(([v, n]) => `<option value="${v}" ${p.layout === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <select data-act="scale" title="Size">${SIZES.map(([v, n]) => `<option value="${v}" ${Number(p.scale) === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <input type="color" data-act="accent" value="${p.accent || cfg.accent}" title="Widget colour">${p.accent ? '<button class="mini" data-act="accentReset" title="Use the main colour">main</button>' : ''}
     </div>
