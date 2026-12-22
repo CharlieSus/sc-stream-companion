@@ -14,13 +14,13 @@ Everything runs on your PC. Nothing is uploaded, and there is no account.
 
 ### A ship panel that reads like a cockpit
 
-Hull, shields, fuel, speed and G-force, with a shield diagram that shows each side of the ship fading and changing colour as it takes damage. Ten warning lights sit alongside and light up when you take a hit or a missile locks on.
+Hull, shields, fuel, speed and G-force, with a shield diagram that shows each side of the ship fading and changing color as it takes damage. Ten warning lights sit alongside and light up when you take a hit or a missile locks on.
 
 ![Combat](docs/combat.png)
 
 ### Vitals that react
 
-Health, blood oxygen and body temperature change colour as they get dangerous. Shields lowered for navigation mode are not shown as damage. A line appears when you are intoxicated, and the heartbeat trace runs at your character's heart rate.
+Health, blood oxygen and body temperature change color as they get dangerous. Shields lowered for navigation mode are not shown as damage. A line appears when you are intoxicated, and the heartbeat trace runs at your character's heart rate.
 
 ![Vitals](docs/vitals-critical.png)
 
@@ -30,7 +30,7 @@ Tell each widget when to show: on foot, flying, in a turret, during quantum trav
 
 ### A builder for your own widgets
 
-Pick from 56 values, put them in any order, and choose a layout: rows with bars, big numbers, dial gauges, or one thin strip for the edge of the screen. Each widget has its own title, size and colour, and a large-text option that stays readable on a compressed stream. The layout list only offers what fits the values you picked.
+Pick from 56 values, put them in any order, and choose a layout: rows with bars, big numbers, dial gauges, or one thin strip for the edge of the screen. Each widget has its own title, size and color, and a large-text option that stays readable on a compressed stream. The layout list only offers what fits the values you picked.
 
 Ship values include a weapon rack (each weapon: powered, ready), power lamps and flight assist lamps.
 
@@ -47,7 +47,7 @@ Add a single full-screen Browser source, then drag widgets into place on the set
 ### Also
 
 - **Stream stats:** contracts completed, times downed, deaths, and aUEC earned since you went live. They carry on if the app restarts within 30 minutes.
-- **Your look:** main colour, panel darkness, font, and cut, square or round corners.
+- **Your look:** main color, panel darkness, font, and cut, square or round corners.
 - **Optional extras, all off until you tick them:** a damage ghost on bars, a red pulsing frame when something is critical, widgets that slide in from the nearest screen edge, a detailed shield diagram (hit flash, hull percentage, ground vehicle outline), and a heartbeat trace that follows your health and goes flat while you are downed.
 
 ## Privacy
@@ -101,9 +101,9 @@ Two rules come from the Star Citizen Developer Terms, not from this project, and
 
 Read the terms in `licenses/` before you publish a fork.
 
-## Licence
+## License
 
-The code in this project is under the [MIT licence](LICENSE): use it, change it, share it.
+The code in this project is under the [MIT license](LICENSE): use it, change it, share it.
 
 The files in `proto/` and `licenses/` come from the Star Citizen SDK and stay under the Star Citizen Developer Terms.
 

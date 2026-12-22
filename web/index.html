@@ -105,7 +105,7 @@
   <button class="primary" id="saveGame">Save and connect</button>
   <p><small>The passphrase is stored only in <code>config.json</code> next to this app. It is never shown again and never put in a widget URL.</small></p>
   <h3>Look</h3>
-  <label>Main colour <input type="color" id="accent"></label>
+  <label>Main color <input type="color" id="accent"></label>
   <label>Panel darkness <input type="range" id="opacity" min="0" max="100" step="2"> <small id="opacityText"></small></label>
   <label>Font <select id="font"><option value="bahnschrift">Technical (Bahnschrift)</option><option value="segoe">Clean (Segoe UI)</option><option value="mono">Terminal (Consolas)</option><option value="serif">Serif (Georgia)</option></select></label>
   <label>Corners <select id="corners"><option value="cut">Cut</option><option value="round">Rounded</option><option value="square">Square</option></select></label>
@@ -131,7 +131,7 @@
 
 <section>
   <h2><i>04</i>Place them on your stream</h2>
-  <p>Add <b>one</b> Browser source to OBS with the URL and size below, covering the whole scene. Then switch widgets on here and drag them where you want them. Changes show on stream straight away, and you never have to size a widget in OBS. Widgets snap to each other's edges and centres, and to the edges and centre of the stream; a pink line shows what they lined up with. Hold <b>Alt</b> while dragging to place one freely.</p>
+  <p>Add <b>one</b> Browser source to OBS with the URL and size below, covering the whole scene. Then switch widgets on here and drag them where you want them. Changes show on stream straight away, and you never have to size a widget in OBS. Widgets snap to each other's edges and centers, and to the edges and center of the stream; a pink line shows what they lined up with. Hold <b>Alt</b> while dragging to place one freely.</p>
   <div class="urlrow"><code id="canvasUrl"></code><button id="copyCanvas">Copy URL</button>
     <span>Size <input type="number" id="cw" min="640" max="7680" style="width:86px"> × <input type="number" id="ch" min="360" max="4320" style="width:86px"></span>
     <small>Match your OBS canvas (Settings › Video › Base resolution).</small></div>
@@ -161,7 +161,7 @@ const EXTRAS = [
   ['pulse', 'Red pulsing frame when something is critical'],
   ['edgeSlide', 'Slide in from the nearest screen edge', 'full-screen source; otherwise from the left'],
   ['shieldPlus', 'Detailed shield diagram', 'hit flash, hull % in the middle, ground vehicle outline'],
-  ['liveTrace', 'Heartbeat trace follows health', 'health colour, flat line while downed'],
+  ['liveTrace', 'Heartbeat trace follows health', 'health color, flat line while downed'],
 ];
 // Values that are words, not numbers. The layout list says "text" for these.
 const WORDS = ['intox', 'breathable', 'locomotion', 'seat', 'crew_role', 'operator_mode', 'ship_name', 'master_mode', 'gear', 'landed', 'weapon_preset',
@@ -261,7 +261,7 @@ function controls(p) {
       <input type="text" data-act="title" value="${esc(p.title)}" size="14" maxlength="40" title="Widget title" placeholder="Title">
       <select data-act="layout" title="Layout">${layoutChoices(p).map(([v, n]) => `<option value="${v}" ${p.layout === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <select data-act="scale" title="Size">${SIZES.map(([v, n]) => `<option value="${v}" ${Number(p.scale) === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      <input type="color" data-act="accent" value="${p.accent || cfg.accent}" title="Widget colour">${p.accent ? '<button class="mini" data-act="accentReset" title="Use the main colour">main</button>' : ''}
+      <input type="color" data-act="accent" value="${p.accent || cfg.accent}" title="Widget color">${p.accent ? '<button class="mini" data-act="accentReset" title="Use the main color">main</button>' : ''}
     </div>
     <ul class="items">${items || '<li class="off"><span>Nothing in this widget yet</span></li>'}</ul>
     <select data-act="add"><option value="">+ Add something…</option>${groups}</select>
@@ -395,9 +395,9 @@ function snapAxis(pos, lo, hi, others, canvas, reach) {
   let best = null;
   const tryIt = (mine, target) => { const d = target - (pos + mine); if (Math.abs(d) <= reach && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, line: target }; };
   const mid = (lo + hi) / 2;
-  tryIt(lo, SNAP_GAP); tryIt(hi, canvas - SNAP_GAP); tryIt(mid, canvas / 2);   // a small margin from the stream edges, and its centre
+  tryIt(lo, SNAP_GAP); tryIt(hi, canvas - SNAP_GAP); tryIt(mid, canvas / 2);   // a small margin from the stream edges, and its center
   for (const [a, b] of others) {
-    tryIt(lo, a); tryIt(hi, b); tryIt(mid, (a + b) / 2);            // same edge, or centred on each other
+    tryIt(lo, a); tryIt(hi, b); tryIt(mid, (a + b) / 2);            // same edge, or centered on each other
     tryIt(lo, b + SNAP_GAP); tryIt(hi, a - SNAP_GAP);                // side by side with a small gap
     tryIt(lo, b); tryIt(hi, a);                                      // touching
   }
@@ -465,7 +465,7 @@ $('preview').onclick = (e) => {
 
 // ── Keeping widgets lined up when one changes size ──
 // Changing a widget's layout, items, size or the look can make it wider or taller. It then keeps hold of what it was
-// lined up with (a stream edge, a neighbour, a shared centre line), and neighbours that sat against it move with it.
+// lined up with (a stream edge, a neighbor, a shared center line), and neighbors that sat against it move with it.
 // Only a change made on this page does this: a widget that changes size because of what the game sends stays put.
 const defSeen = {}, changedAt = {};
 function noteChanges(c) {
@@ -489,10 +489,10 @@ function keepAligned(key, oldW, oldH, newW, newH) {
     const loNext = boxes.some(({ b }) => near(me[lo], b[hi] + SNAP_GAP) || near(me[lo], b[hi]) || near(me[lo], b[lo]));
     const hiNext = boxes.some(({ b }) => near(me[hi], b[lo] - SNAP_GAP) || near(me[hi], b[lo]) || near(me[hi], b[hi]));
     const midHeld = near(mid(me), size / 2) || boxes.some(({ b }) => near(mid(me), mid(b)));
-    // A stream edge holds hardest, then a neighbour, then a shared centre line. Held on the left (or top): grow away
-    // from it, as before. Held on the right (or bottom): grow the other way. Centred: stay centred.
+    // A stream edge holds hardest, then a neighbor, then a shared center line. Held on the left (or top): grow away
+    // from it, as before. Held on the right (or bottom): grow the other way. Centered: stay centered.
     const shift = loEdge ? 0 : hiEdge ? -grow : loNext ? 0 : hiNext ? -grow : midHeld ? -grow / 2 : 0;
-    // A neighbour sitting against an edge that moved goes with it, and so does whatever sits against that neighbour.
+    // A neighbor sitting against an edge that moved goes with it, and so does whatever sits against that neighbor.
     const carry = (from, side, d) => {
       if (!d) return;
       for (const x of boxes) {

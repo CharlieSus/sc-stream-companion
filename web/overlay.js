@@ -49,7 +49,7 @@ window.setEdge = (edge) => { document.documentElement.dataset.from = ['right', '
 window.setEdge(params.get('from'));
 
 // --- heartbeat trace ---
-// traceLv is only set when the "trace follows health" extra is on: the trace then takes that warning colour.
+// traceLv is only set when the "trace follows health" extra is on: the trace then takes that warning color.
 let bpm = 0, phase = 0, trace = [], traceFilled = false, traceLv = '', lastTick = performance.now();
 function beat(p) { // one synthetic heartbeat, p in 0..1
   if (p < 0.08) return Math.sin((p / 0.08) * Math.PI) * 0.15;
@@ -72,9 +72,9 @@ function drawTrace() {
   const cv = document.getElementById('ecg');
   if (cv && cv.clientWidth) {
     const c = cv.getContext('2d'), w = (cv.width = cv.clientWidth), h = (cv.height = cv.clientHeight);
-    const colour = getComputedStyle(document.documentElement).getPropertyValue(traceLv ? '--' + traceLv : '--accent');
-    c.strokeStyle = colour;
-    c.shadowColor = colour;
+    const color = getComputedStyle(document.documentElement).getPropertyValue(traceLv ? '--' + traceLv : '--accent');
+    c.strokeStyle = color;
+    c.shadowColor = color;
     c.shadowBlur = 6;
     c.lineWidth = 1.6;
     c.beginPath();
@@ -193,7 +193,7 @@ const UPDATE = {
     el.querySelector('.dunit').textContent = m[2].toUpperCase();
   },
   ecg(el, d) {
-    // With the "trace follows health" extra: health colour, and a flat line marked DOWN while downed.
+    // With the "trace follows health" extra: health color, and a flat line marked DOWN while downed.
     const live = !!look.liveTrace, flat = live && d.down, v = el.querySelector('.val');
     bpm = flat ? 0 : d.n;
     traceLv = live ? d.hl || '' : '';
@@ -223,7 +223,7 @@ const UPDATE = {
 };
 
 // Shields drawn round a small ship outline, seen from above: front, back, left, right.
-// Each arc fades as that side weakens and changes colour at the warning levels. Our own drawing.
+// Each arc fades as that side weakens and changes color at the warning levels. Our own drawing.
 const SHIELD_ARCS = [
   ['M68 32 Q100 8 132 32', 100, 11, 'middle'], ['M68 88 Q100 112 132 88', 100, 117, 'middle'],
   ['M56 40 Q36 60 56 80', 38, 64, 'end'], ['M144 40 Q164 60 144 80', 162, 64, 'start'],
@@ -239,7 +239,7 @@ function shieldMap(faces, nav) {   // nav: shields lowered for navigation mode, 
 }
 
 // The detailed shield diagram (a look extra): a little taller, so hull % fits in the middle. The outline takes the
-// hull's warning colour, a side flashes when it is hit, and ground vehicles get their own outline. Our own drawing.
+// hull's warning color, a side flashes when it is hit, and ground vehicles get their own outline. Our own drawing.
 const SHIELD_ARCS_PLUS = [
   ['M68 32 Q100 8 132 32', 100, 11, 'middle'], ['M68 106 Q100 130 132 106', 100, 139, 'middle'],
   ['M56 42 Q34 69 56 96', 36, 73, 'end'], ['M144 42 Q166 69 144 96', 164, 73, 'start'],

@@ -19,7 +19,7 @@ body { width: 3000px; }
   transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15); transform-origin: left center; }
 .card.idle { opacity: 0; transform: translateX(-16px) scale(0.97); }
 .card.fixedw { width: 304px; }
-/* A widget must never grow sideways with its text, or it would slide over its neighbour on the stream. */
+/* A widget must never grow sideways with its text, or it would slide over its neighbor on the stream. */
 .card.fixedw { box-sizing: content-box; }
 .card.fixedw .title b { flex: none; }
 .card.fixedw .title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

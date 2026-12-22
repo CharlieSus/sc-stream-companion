@@ -75,7 +75,7 @@ const FIELDS = [
   { id: 'hull', label: 'Hull', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => (c.veh && has(c.veh, 'health') ? bar(c.veh.health) : null) },
   { id: 'shields', label: 'Shields', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => {
     if (!c.veh || !c.veh.shields) return null;
-    // In navigation mode the shields are down on purpose: no warning colour, and `nav` tells the widget it is not damage.
+    // In navigation mode the shields are down on purpose: no warning color, and `nav` tells the widget it is not damage.
     return navMode(c) ? { ...bar(c.veh.shields.level, ''), nav: true } : bar(c.veh.shields.level);
   } },
   { id: 'shield_faces', label: 'Shield faces', group: 'Ship', gate: 'ship', kind: 'faces', get: (c) => (c.veh && c.veh.shields && c.veh.shields.faces.length > 1 ? { t: '', faces: c.veh.shields.faces.map((f) => ({ r: clamp(f), lv: navMode(c) ? '' : low(f) })), ...(navMode(c) ? { nav: true } : {}), hull: has(c.veh, 'health') ? { r: clamp(c.veh.health), lv: low(c.veh.health) } : null, veh: c.veh.type === 'VEHICLE_TYPE_GROUND' ? 'ground' : 'ship' } : null) },
