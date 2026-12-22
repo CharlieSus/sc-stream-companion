@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SC Stream Companion: full-screen overlay</title>
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  iframe { position: absolute; border: 0; background: transparent; }
+</style>
+</head>
+<body>
+<script src="replay.js"></script>
+<script>
+// One Browser source for the whole stream. Widgets are placed on the setup page; this page
+// shows each one at its saved position and sizes it to fit.
+const frames = new Map();
+let layout = null, look = {};
+const src = (key) => (key.startsWith('panel:') ? `overlay.html?w=panel&id=${key.slice(6)}` : `overlay.html?w=${key}`);
+function apply(config) {
+  if (!config || !config.layout) return;
+  layout = config.layout;
+  look = config.style || {};
+  for (const [key, it] of Object.entries(layout.items)) {
+    let f = frames.get(key);
+    if (!it.on) { if (f) { f.remove(); frames.delete(key); } continue; }
+    if (!f) {
+      f = document.createElement('iframe');
+      f.src = src(key);
+      f.width = 500; f.height = 320;
+      document.body.appendChild(f);
+      frames.set(key, f);
+    }
+    f.style.left = it.x + 'px';
+    f.style.top = it.y + 'px';
+  }
+  for (const [key, f] of frames) if (!layout.items[key]) { f.remove(); frames.delete(key); }
+  setEdges();
+}
+// With "slide in from the nearest edge" on, a widget enters from whichever screen edge it sits closest to.
+// Left wins a tie, and is what every widget uses when the option is off.
+function setEdges() {
+  for (const [key, f] of frames) {
+    const it = layout.items[key];
+    try {
+      const size = f.contentWindow.fullSize && f.contentWindow.fullSize();
+      if (!size || !it) continue;
+      const gap = { left: it.x + 10, right: layout.width - (it.x + 10 + size.w), top: it.y + 10, bottom: layout.height - (it.y + 10 + size.h) };
+      f.contentWindow.setEdge(look.edgeSlide ? Object.keys(gap).reduce((a, k) => (gap[k] < gap[a] ? k : a), 'left') : 'left');
+    } catch { /* still loading */ }
+  }
+}
+// Keep each frame just big enough for its widget.
+setInterval(() => {
+  for (const f of frames.values()) {
+    let size = null;
+    try { size = f.contentWindow.fullSize && f.contentWindow.fullSize(); } catch { /* still loading */ }
+    // Only ever grow: a widget that is hidden right now still needs its room when it slides in.
+    if (size) { f.width = Math.max(f.width, size.w + 40); f.height = Math.max(f.height, size.h + 40); }
+  }
+  if (layout) setEdges();
+}, 1500);
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/`);
+  ws.onmessage = (m) => { const msg = JSON.parse(m.data); if (msg.type === 'config') apply(msg); };
+  ws.onclose = () => setTimeout(connect, 2000);
+}
+fetch('/api/overlay').then((r) => r.json()).then((o) => apply(o.config)).catch(() => {}).finally(connect);
+</script>
+</body>
+</html>

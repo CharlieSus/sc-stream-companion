@@ -4,6 +4,8 @@ Free OBS overlay widgets driven by your own Star Citizen game telemetry: vitals,
 
 Everything runs on your PC. Nothing is uploaded, and there is no account.
 
+**[Try the demo in your browser](https://charliesus.github.io/sc-stream-companion/demo/)**
+
 ![Every widget, plus seven made in the widget builder](docs/all-widgets.png)
 
 *Screenshots on this page use made-up values on a stand-in background.*
@@ -79,7 +81,9 @@ To stop the app, click **Stop the app** at the top of the setup page. **Restart 
 
 ## Try it without the game
 
-Double-click **Try the demo.bat**. It plays made-up game data on a loop (on foot, flying, quantum travel, a fight, downed) so you can see every widget and build a layout before you launch Star Citizen. The demo keeps its own settings and its own address, so it can run beside the real app.
+**In your browser:** [open the demo](https://charliesus.github.io/sc-stream-companion/demo/). It is a recording of made-up game data playing on a stream layout, with nothing to install.
+
+**On your PC:** Double-click **Try the demo.bat**. It plays made-up game data on a loop (on foot, flying, quantum travel, a fight, downed) so you can see every widget and build a layout before you launch Star Citizen. The demo keeps its own settings and its own address, so it can run beside the real app.
 
 ## Limits
 
@@ -97,6 +101,7 @@ You are welcome to modify this however you like. A quick map:
 | `src/state.js` | Turns game frames into what the widgets receive, including the privacy switches and stream stats. |
 | `src/telemetry.js` | The connection to the game. |
 | `src/mock-game.js` | The made-up game that demo mode plays. |
+| `docs/demo/`, `tools/build-demo.js` | The browser demo, and the script that records it again after a change (`node tools/build-demo.js`). |
 | `src/index.js` | The local web server and settings. |
 | `web/overlay.js`, `web/overlay.css` | How widgets are drawn. |
 | `web/index.html` | The setup page. |

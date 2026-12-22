@@ -1,0 +1,202 @@
+/* Widgets sit on a transparent page so OBS shows the game behind them.
+   The look is our own sci-fi instrument style. No game artwork, fonts or logos are used. */
+:root {
+  --accent: #35c8ff; --accent-rgb: 53, 200, 255;
+  --warn: #ffc53d; --danger: #ff8a3d; --crit: #ff4d5e;
+  --ink: #e2f4ff; --dim: #86a9bd; --pa: 0.78; --cut: 14px;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: transparent; overflow: hidden; }
+body { font-family: var(--font, Bahnschrift, "Segoe UI", sans-serif); color: var(--ink); letter-spacing: 0.02em; }
+/* The page is laid out far wider than any frame it sits in, so a widget takes the same shape
+   whatever size its frame is (setup page, OBS source or the full-screen page). */
+body { width: 3000px; }
+#root { padding: 10px; display: inline-block; }
+
+/* The panel: a dark glass plate with cut corners, a thin lit edge and faint scan lines. */
+.card { position: relative; isolation: isolate; display: inline-block; min-width: 260px; padding: 12px 16px 13px 18px;
+  transition: opacity 0.35s ease, transform 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.15); transform-origin: left center; }
+.card.idle { opacity: 0; transform: translateX(-16px) scale(0.97); }
+.card.fixedw { width: 304px; }
+/* A widget must never grow sideways with its text, or it would slide over its neighbor on the stream. */
+.card.fixedw { box-sizing: content-box; }
+.card.fixedw .title b { flex: none; }
+.card.fixedw .title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.card.fixedw .big, .card.fixedw .note { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.stats span { max-width: 640px; margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The title never sets the widget's width either: a long ship name in it is cut short. */
+.title { width: 0; min-width: 100%; box-sizing: border-box; }
+.title b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card::before, .card::after { content: ""; position: absolute; z-index: -1;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+.card::before { inset: 0; background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.95), rgba(var(--accent-rgb), 0.22) 38%, rgba(var(--accent-rgb), 0.14) 68%, rgba(var(--accent-rgb), 0.7)); }
+.card::after { inset: 1px; background:
+  repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
+  linear-gradient(160deg, rgba(16, 38, 54, var(--pa)), rgba(4, 10, 16, var(--pa))); }
+html[data-corners="square"] { --cut: 0px; }
+html[data-corners="round"] .card::before { clip-path: none; border-radius: 9px; }
+html[data-corners="round"] .card::after { clip-path: none; border-radius: 8px; }
+
+.title { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; margin: 0 0 9px; padding-bottom: 6px;
+  font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim);
+  background: linear-gradient(90deg, rgba(var(--accent-rgb), 1) 0 38px, rgba(var(--accent-rgb), 0.28) 38px) left bottom / 100% 1px no-repeat; }
+.title b { color: var(--accent); font-weight: 600; text-shadow: 0 0 10px rgba(var(--accent-rgb), 0.6); }
+.title b::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; background: var(--accent); box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.9); transform: translateY(-1px); }
+.title span { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.big { font-size: 21px; font-weight: 600; letter-spacing: 0.03em; text-shadow: 0 0 12px rgba(var(--accent-rgb), 0.35); }
+.note { margin: 4px 0 2px; font-size: 14px; color: var(--ink); }
+
+.row { display: grid; grid-template-columns: 78px 1fr 54px; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+.row.vrow { grid-template-columns: auto 1fr; }
+.row .lbl { color: var(--dim); letter-spacing: 0.12em; text-transform: uppercase; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+/* Bars are cut into segments, like a gauge made of cells. */
+.bar { position: relative; height: 8px; background: rgba(var(--accent-rgb), 0.14); overflow: hidden;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px); mask: repeating-linear-gradient(90deg, #000 0 5px, transparent 5px 7px); }
+.bar i { position: relative; display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.25s, background 0.25s; }
+.lv-warn { color: var(--warn); } .lv-danger { color: var(--danger); } .lv-crit { color: var(--crit); text-shadow: 0 0 10px rgba(255, 77, 94, 0.6); }
+.bar i.lv-warn { background: var(--warn); } .bar i.lv-danger { background: var(--danger); } .bar i.lv-crit { background: var(--crit); }
+.faces { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.faces .bar { height: 5px; }
+.shieldmap { text-align: center; margin: 2px 0 4px; }
+.shieldmap svg { width: 190px; height: 114px; display: inline-block; vertical-align: top; overflow: visible; }
+.shieldmap path { fill: none; stroke-linecap: round; }
+.shieldmap .track { stroke: rgba(var(--accent-rgb), 0.16); stroke-width: 7; }
+.shieldmap .arc { stroke: currentColor; stroke-width: 7; color: var(--accent); filter: drop-shadow(0 0 4px currentColor); }
+.shieldmap .arc.lv-warn { color: var(--warn); } .shieldmap .arc.lv-danger { color: var(--danger); } .shieldmap .arc.lv-crit { color: var(--crit); }
+.shieldmap .hullshape { fill: rgba(var(--accent-rgb), 0.22); stroke: rgba(var(--accent-rgb), 0.75); stroke-width: 1.2; stroke-linejoin: round; }
+.shieldmap text { fill: currentColor; color: var(--ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.shieldmap text.lv-warn { color: var(--warn); } .shieldmap text.lv-danger { color: var(--danger); } .shieldmap text.lv-crit { color: var(--crit); }
+
+.stats { display: flex; flex-wrap: nowrap; font-size: 13px; }
+.stats > div { text-align: center; padding: 0 16px; border-left: 1px solid rgba(var(--accent-rgb), 0.25); }
+.stats > div:first-child { padding-left: 2px; border-left: 0; }
+.stats > div:last-child { padding-right: 2px; }
+.stats span { display: block; font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; text-shadow: 0 0 12px rgba(var(--accent-rgb), 0.35); }
+.stats small { color: var(--dim); letter-spacing: 0.14em; text-transform: uppercase; font-size: 10px; }
+.stats + .hr, .stats + .ann, .stats + .row { margin-top: 10px; }
+
+.hr { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.hr canvas { flex: 1; height: 34px; width: 100%; min-width: 0; }
+.hr .val { font-size: 21px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 86px; text-align: right; }
+.hr .val small { font-size: 11px; color: var(--dim); margin-left: 4px; letter-spacing: 0.12em; }
+
+/* Warning lights */
+.ann { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 9px; }
+.ann span { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-align: center; padding: 3px 0;
+  border: 1px solid rgba(var(--accent-rgb), 0.22); background: rgba(var(--accent-rgb), 0.05); color: rgba(var(--accent-rgb), 0.42); }
+.ann .minor { background: var(--warn); border-color: var(--warn); color: #1a1200; box-shadow: 0 0 10px rgba(255, 197, 61, 0.55); }
+.ann .major { background: var(--crit); border-color: var(--crit); color: #fff; box-shadow: 0 0 12px rgba(255, 77, 94, 0.7); }
+.ann .flash { animation: blink 0.5s steps(2, jump-none) infinite; }
+@keyframes blink { 50% { opacity: 0.25; } }
+.split { display: flex; gap: 14px; align-items: stretch; }
+.split .col { width: 270px; }
+.split .lights { display: flex; }
+.split .mapcol { display: flex; align-items: center; }
+.split .mapcol .shieldmap[hidden] { display: none; }
+.ann.side { grid-template-columns: repeat(2, 48px); grid-auto-rows: 1fr; margin-top: 6px; row-gap: 4px; flex: 1; }
+.ann.side span { padding: 4px 0; display: flex; align-items: center; justify-content: center; }
+
+/* ── Extras. Each one is off until it is chosen on the setup page. ── */
+
+/* Damage ghost: a pale copy of a bar that holds where the bar was, then drains (see ghost() in overlay.js). */
+.bar u { display: none; position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #fff; opacity: 0.9; }
+html.ghost .bar u { display: block; }
+
+/* Slide in from the nearest screen edge. Left is the default above. */
+html[data-from="right"] .card { transform-origin: right center; }
+html[data-from="right"] .card.idle { transform: translateX(16px) scale(0.97); }
+html[data-from="top"] .card { transform-origin: center top; }
+html[data-from="top"] .card.idle { transform: translateY(-16px) scale(0.97); }
+html[data-from="bottom"] .card { transform-origin: center bottom; }
+html[data-from="bottom"] .card.idle { transform: translateY(16px) scale(0.97); }
+
+/* Critical pulse: the lit edge turns red, thickens and pulses. */
+.card.alarm { animation: alarmglow 1s ease-in-out infinite; }
+.card.alarm::before { background: linear-gradient(135deg, var(--crit), rgba(255, 77, 94, 0.55) 38%, rgba(255, 77, 94, 0.45) 68%, var(--crit)); animation: alarmedge 1s ease-in-out infinite; }
+.card.alarm::after { inset: 2px; }
+@keyframes alarmedge { 50% { opacity: 0.3; } }
+@keyframes alarmglow { 0%, 100% { filter: drop-shadow(0 0 9px rgba(255, 77, 94, 0.7)); } 50% { filter: drop-shadow(0 0 2px rgba(255, 77, 94, 0.15)); } }
+
+/* Detailed shield diagram */
+.shieldmap svg.plus { height: 137px; }
+.shieldmap .flash { stroke: #fff; stroke-width: 12; opacity: 0; filter: drop-shadow(0 0 6px #fff); }
+.shieldmap .flash.go { animation: shieldflash 0.7s ease-out; }
+@keyframes shieldflash { 0% { opacity: 1; } 100% { opacity: 0; } }
+.shieldmap .hullshape.lv-warn { fill: rgba(255, 197, 61, 0.22); stroke: var(--warn); }
+.shieldmap .hullshape.lv-danger { fill: rgba(255, 138, 61, 0.25); stroke: var(--danger); }
+.shieldmap .hullshape.lv-crit { fill: rgba(255, 77, 94, 0.3); stroke: var(--crit); }
+.shieldmap text.hullnum { font-size: 11px; }
+.shieldmap .wheel { fill: rgba(var(--accent-rgb), 0.55); }
+
+/* Lamps: power, flight assists, and the two per weapon in the weapon rack.
+   Dim = off, outlined = switched on but not in effect, lit = on. */
+.lamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-top: 9px; }
+.lamp { font-size: 10px; line-height: 1.3; font-weight: 700; letter-spacing: 0.1em; text-align: center; padding: 4px 6px 3px; white-space: nowrap; text-shadow: none;
+  border: 1px solid rgba(var(--accent-rgb), 0.22); background: rgba(var(--accent-rgb), 0.05); color: rgba(var(--accent-rgb), 0.42); }
+.lamp.en { border-color: rgba(var(--accent-rgb), 0.85); color: var(--accent); }
+.lamp.on { background: var(--accent); border-color: var(--accent); color: #021018; box-shadow: 0 0 10px rgba(var(--accent-rgb), 0.5); }
+.lamp.minor { background: var(--warn); border-color: var(--warn); color: #1a1200; box-shadow: 0 0 10px rgba(255, 197, 61, 0.55); }
+.lamp.major { background: var(--crit); border-color: var(--crit); color: #fff; box-shadow: 0 0 12px rgba(255, 77, 94, 0.7); }
+.lamp.flash { animation: blink 0.5s steps(2, jump-none) infinite; }
+.rack { margin-top: 7px; }
+.wrow { display: grid; grid-template-columns: 1fr 44px 44px; gap: 5px; align-items: center; margin: 5px 0; font-size: 13px; }
+.wrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wrow.out .nm { color: var(--dim); }
+.wrow.empty { opacity: 0.35; }
+.stats + .lamps, .stats + .rack, .dials + .stats, .dials + .hr, .dials + .ann, .dials + .row, .dials + .lamps, .dials + .rack { margin-top: 10px; }
+
+/* Strip layout: one thin row for the top or bottom of the screen. */
+.card.strip { display: inline-flex; align-items: center; min-width: 0; padding: 9px 14px 8px 18px; white-space: nowrap; }
+.strip .sname { color: var(--accent); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 600; padding-right: 13px; text-shadow: 0 0 10px rgba(var(--accent-rgb), 0.6); }
+.strip .sname::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; background: var(--accent); box-shadow: 0 0 8px rgba(var(--accent-rgb), 0.9); transform: translateY(-1px); }
+.strip .sname.follows { width: 22ch; overflow: hidden; text-overflow: ellipsis; }
+.strip .sname:empty { display: none; }
+.seg { display: flex; align-items: center; gap: 8px; padding: 0 11px; border-left: 1px solid rgba(var(--accent-rgb), 0.25); font-size: 13px; }
+.strip .sname:empty + .seg { border-left: 0; padding-left: 0; }
+.seg .lbl { color: var(--dim); letter-spacing: 0.12em; text-transform: uppercase; font-size: 11px; }
+.seg .val { font-variant-numeric: tabular-nums; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.seg > .bar { width: 56px; }
+.seg .bar + .val { width: 4.5ch; text-align: right; }
+.seg .faces { width: 96px; }
+.seg.hrseg canvas { width: 84px; height: 22px; }
+.seg.hrseg .val small { font-size: 10px; color: var(--dim); margin-left: 3px; letter-spacing: 0.12em; }
+.seg.lit { gap: 4px; min-width: 164px; padding-right: 0; }
+
+/* Dial gauges */
+.dials { display: flex; gap: 16px; }
+.dial { text-align: center; line-height: 1.2; }
+.dial svg { display: block; }
+.dial small { color: var(--dim); letter-spacing: 0.14em; text-transform: uppercase; font-size: 10px; }
+.dtrack { fill: none; stroke: rgba(var(--accent-rgb), 0.16); stroke-width: 8; }
+.dval { fill: none; stroke: var(--accent); stroke-width: 8; transition: stroke-dasharray 0.25s, stroke 0.25s; filter: drop-shadow(0 0 3px rgba(var(--accent-rgb), 0.6)); }
+.dnum { fill: var(--ink); font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dunit { fill: var(--dim); font-size: 7.5px; letter-spacing: 0.14em; }
+.dial.lv-warn .dval { stroke: var(--warn); } .dial.lv-danger .dval { stroke: var(--danger); } .dial.lv-crit .dval { stroke: var(--crit); }
+.dial.lv-warn .dnum { fill: var(--warn); } .dial.lv-danger .dnum { fill: var(--danger); } .dial.lv-crit .dnum { fill: var(--crit); }
+.dial.lv-warn, .dial.lv-danger, .dial.lv-crit { text-shadow: none; }
+
+/* Large text, per widget: bigger, brighter labels that survive stream compression. */
+.card.lg.fixedw { width: 330px; }
+.card.lg .title { font-size: 14px; }
+.card.lg .row { font-size: 17px; grid-template-columns: 100px 1fr 66px; margin: 8px 0; }
+.card.lg .row.vrow { grid-template-columns: auto 1fr; }
+.card.lg .row .lbl, .card.lg .seg .lbl { font-size: 14px; color: var(--ink); letter-spacing: 0.08em; }
+.card.lg .bar { height: 11px; }
+.card.lg .faces .bar { height: 7px; }
+.card.lg .stats span { font-size: 27px; }
+.card.lg .stats small, .card.lg .dial small { font-size: 13px; color: var(--ink); letter-spacing: 0.1em; }
+.card.lg .dial svg { width: 130px; height: 101px; }
+.card.lg .ann span, .card.lg .lamp { font-size: 12.5px; }
+.card.lg .ann.side { grid-template-columns: repeat(2, 58px); }
+.card.lg .split .col { width: 300px; }
+.card.lg .wrow { font-size: 16px; grid-template-columns: 1fr 54px 54px; }
+.card.lg .note { font-size: 16px; }
+.card.lg .shieldmap text { font-size: 14px; }
+.card.lg .shieldmap text.hullnum { font-size: 13px; }
+.card.lg .hr .val small, .card.lg .seg.hrseg .val small { font-size: 13px; color: var(--ink); }
+.card.lg .seg { font-size: 16px; }
+.card.lg .seg > .bar { width: 64px; }
+.card.lg .strip .sname, .card.lg.strip .sname { font-size: 14px; }
+.card.lg .seg.lit { min-width: 196px; }

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SC Stream Companion: demo</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; font-family: "Segoe UI", system-ui, sans-serif; color: #e8f1f8; background: #05080d; overflow: hidden; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; padding: 10px 18px; background: #0a1118; border-bottom: 1px solid #1c2c3a; }
+  h1 { font-size: 17px; margin: 0; letter-spacing: 0.04em; white-space: nowrap; }
+  header p { margin: 0; font-size: 13px; color: #9fb3c4; flex: 1 1 320px; }
+  header a { color: #05080d; background: #35c8ff; text-decoration: none; font-weight: 600; font-size: 14px; padding: 7px 14px; border-radius: 3px; white-space: nowrap; }
+  header a:hover, header a:focus-visible { background: #7adcff; }
+  /* A stand-in for a game scene, so the widgets can be shown without anyone's gameplay. */
+  #stage { flex: 1; position: relative; overflow: hidden;
+    background:
+      radial-gradient(1px 1px at 12% 22%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 31% 71%, #cfe 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 47% 13%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 58% 44%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 66% 83%, #ddf 50%, transparent 51%), radial-gradient(1.5px 1.5px at 79% 27%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 88% 62%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 22% 91%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 93% 9%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 5% 55%, #fff 50%, transparent 51%),
+      radial-gradient(ellipse 70% 60% at 85% 110%, #7a3b12 0%, #3b1c0c 35%, transparent 70%),
+      radial-gradient(ellipse 60% 50% at 10% -10%, #12324f 0%, transparent 70%), #05080d; }
+  #screen { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; background: transparent; transform-origin: 0 0; }
+  footer { display: flex; align-items: center; gap: 14px; padding: 8px 18px; background: #0a1118; border-top: 1px solid #1c2c3a; font-size: 13px; }
+  #now { min-width: 190px; font-weight: 600; }
+  #track { flex: 1; display: flex; gap: 3px; height: 22px; }
+  #track button { position: relative; border: 0; padding: 0; background: #16232f; color: #9fb3c4; font: inherit; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; overflow: hidden; white-space: nowrap; }
+  #track button:hover, #track button:focus-visible { background: #1f3344; color: #fff; }
+  #track button i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(53, 200, 255, 0.35); }
+  #track button span { position: relative; }
+  @media (max-width: 900px) { #track button span { display: none; } #now { min-width: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>SC Stream Companion</h1>
+  <p>A demo of the stream overlay, playing made-up game data on a loop. Nothing here comes from a real game. Widgets come and go as the situation changes.</p>
+  <a href="https://github.com/CharlieSus/sc-stream-companion">Get it free on GitHub</a>
+</header>
+<div id="stage"><iframe id="screen" title="Overlay demo" allowtransparency="true"></iframe></div>
+<footer>
+  <span id="now"></span>
+  <div id="track" aria-label="Jump to a part of the demo"></div>
+</footer>
+<script src="demo-data.js"></script>
+<script>
+// The parts of the loop, in seconds, matching the demo game in src/mock-game.js.
+const PARTS = [[0, 'On foot'], [8, 'Flying'], [16, 'Quantum travel'], [30, 'Under fire'], [44, 'Hurt on foot'], [52, 'Downed'], [60, 'Dead'], [64, 'Respawn']];
+let offset = Date.now();
+// Every widget reads the same clock, so they all stay in step.
+window.demoTime = () => (Date.now() - offset) % DEMO.length;
+
+const track = document.getElementById('track'), now = document.getElementById('now');
+const bars = PARTS.map(([start, name], i) => {
+  const end = i + 1 < PARTS.length ? PARTS[i + 1][0] : DEMO.length / 1000;
+  const b = document.createElement('button');
+  b.style.flex = end - start;
+  b.title = 'Jump to: ' + name;
+  b.innerHTML = '<i></i><span></span>';
+  b.lastChild.textContent = name;
+  b.onclick = () => { offset = Date.now() - start * 1000; };
+  track.appendChild(b);
+  return { start, end, name, fill: b.firstChild };
+});
+setInterval(() => {
+  const t = demoTime() / 1000;
+  for (const p of bars) {
+    p.fill.style.width = Math.max(0, Math.min(1, (t - p.start) / (p.end - p.start))) * 100 + '%';
+    if (t >= p.start && t < p.end) now.textContent = 'Now: ' + p.name;
+  }
+}, 100);
+
+// The overlay is a 1920 x 1080 screen, scaled to fit the window.
+const stage = document.getElementById('stage'), screen = document.getElementById('screen');
+function fit() {
+  const k = Math.min(stage.clientWidth / 1920, stage.clientHeight / 1080);
+  screen.style.transform = `translate(${(stage.clientWidth - 1920 * k) / 2}px, ${(stage.clientHeight - 1080 * k) / 2}px) scale(${k})`;
+}
+addEventListener('resize', fit);
+fit();
+screen.src = 'canvas.html';
+</script>
+</body>
+</html>
