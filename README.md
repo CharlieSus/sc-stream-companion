@@ -32,7 +32,11 @@ Tell each widget when to show: on foot, flying, in a turret, during quantum trav
 
 Pick from 56 values, put them in any order, and choose a layout: rows with bars, big numbers, dial gauges, or one thin strip for the edge of the screen. Each widget has its own title, size and color, and a large-text option that stays readable on a compressed stream. The layout list only offers what fits the values you picked.
 
-Ship values include a weapon rack (each weapon: powered, ready), power lamps and flight assist lamps.
+Ship values include a weapon rack (each weapon: powered, ready), power lamps and flight assist lamps. The rack always has four rows, so it keeps one size on every ship: matching weapons share a row.
+
+![Normal and large text](docs/large-text.png)
+
+*The same widget in normal and large text.*
 
 ![Widget builder](docs/builder.png)
 
@@ -47,6 +51,7 @@ Add a single full-screen Browser source, then drag widgets into place on the set
 ### Also
 
 - **Stream stats:** contracts completed, times downed, deaths, and aUEC earned since you went live. They carry on if the app restarts within 30 minutes.
+- **Save and load your setup:** put your widgets, their places and your look in a file, to back it up or pass a layout to someone else. The file never holds your passphrase or the switches for what viewers may see.
 - **Your look:** main color, panel darkness, font, and cut, square or round corners.
 - **Optional extras, all off until you tick them:** a damage ghost on bars, a red pulsing frame when something is critical, widgets that slide in from the nearest screen edge, a detailed shield diagram (hit flash, hull percentage, ground vehicle outline), and a heartbeat trace that follows your health and goes flat while you are downed.
 
@@ -72,6 +77,10 @@ You need Windows, Star Citizen Alpha 5.0 or later, and [Node.js](https://nodejs.
 
 To stop the app, click **Stop the app** at the top of the setup page. **Restart the app** next to it stops and starts it again, keeping your settings and stream stats.
 
+## Try it without the game
+
+Double-click **Try the demo.bat**. It plays made-up game data on a loop (on foot, flying, quantum travel, a fight, downed) so you can see every widget and build a layout before you launch Star Citizen. The demo keeps its own settings and its own address, so it can run beside the real app.
+
 ## Limits
 
 - The telemetry API can change with any game patch. The schema in `proto/` is from SDK 5.0.4.
@@ -87,12 +96,13 @@ You are welcome to modify this however you like. A quick map:
 | `src/fields.js` | Every value a widget can show. Add a new one here and it appears in the builder. |
 | `src/state.js` | Turns game frames into what the widgets receive, including the privacy switches and stream stats. |
 | `src/telemetry.js` | The connection to the game. |
+| `src/mock-game.js` | The made-up game that demo mode plays. |
 | `src/index.js` | The local web server and settings. |
 | `web/overlay.js`, `web/overlay.css` | How widgets are drawn. |
 | `web/index.html` | The setup page. |
 | `web/canvas.html` | The full-screen page OBS loads. |
 
-Run it from a terminal with `npm install` and then `npm start`.
+Run it from a terminal with `npm install` and then `npm start`, or `npm run demo` for demo mode.
 
 Two rules come from the Star Citizen Developer Terms, not from this project, and apply to anything built on the telemetry API:
 

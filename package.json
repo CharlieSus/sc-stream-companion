@@ -1,9 +1,10 @@
 {
   "name": "sc-stream-companion",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "main": "src/index.js",
   "scripts": {
-    "start": "node src/index.js"
+    "start": "node src/index.js",
+    "demo": "node src/index.js --mock --port 8178"
   },
   "keywords": [],
   "author": "",
