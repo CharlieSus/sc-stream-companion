@@ -4,7 +4,7 @@ Free OBS overlay widgets driven by your own Star Citizen game telemetry: vitals,
 
 Everything runs on your PC. Nothing is uploaded, and there is no account.
 
-![Every widget](docs/all-widgets.png)
+![Every widget, plus seven made in the widget builder](docs/all-widgets.png)
 
 *Screenshots on this page use made-up values on a stand-in background.*
 
@@ -20,7 +20,7 @@ Hull, shields, fuel, speed and G-force, with a shield diagram that shows each si
 
 ### Vitals that react
 
-Health, blood oxygen and body temperature change colour as they get dangerous. A line appears when you are intoxicated, and the heartbeat trace runs at your character's heart rate.
+Health, blood oxygen and body temperature change colour as they get dangerous. Shields lowered for navigation mode are not shown as damage. A line appears when you are intoxicated, and the heartbeat trace runs at your character's heart rate.
 
 ![Vitals](docs/vitals-critical.png)
 
@@ -30,7 +30,7 @@ Tell each widget when to show: on foot, flying, in a turret, during quantum trav
 
 ### A builder for your own widgets
 
-Pick from 56 values, put them in any order, and choose a layout: rows with bars, big numbers, dial gauges, or one thin strip for the edge of the screen. Each widget has its own title, size and colour, and a large-text option that stays readable on a compressed stream.
+Pick from 56 values, put them in any order, and choose a layout: rows with bars, big numbers, dial gauges, or one thin strip for the edge of the screen. Each widget has its own title, size and colour, and a large-text option that stays readable on a compressed stream. The layout list only offers what fits the values you picked.
 
 Ship values include a weapon rack (each weapon: powered, ready), power lamps and flight assist lamps.
 
@@ -38,7 +38,7 @@ Ship values include a weapon rack (each weapon: powered, ready), power lamps and
 
 ### One OBS source for everything
 
-Add a single full-screen Browser source, then drag widgets into place on the setup page. They snap to each other and to the edges of the screen, and changes show on stream straight away.
+Add a single full-screen Browser source, then drag widgets into place on the setup page. They snap to each other and to the edges of the screen, and changes show on stream straight away. If you change how a widget looks and its size changes, it stays lined up with whatever it was snapped to.
 
 ![Layout editor](docs/layout.png)
 
@@ -70,7 +70,7 @@ You need Windows, Star Citizen Alpha 5.0 or later, and [Node.js](https://nodejs.
 5. In OBS, add one **Browser** source with the full-screen address the page shows, sized to your canvas.
 6. On the setup page, build your widgets, switch them on, and drag them into place.
 
-To stop the app, click **Stop the app** at the top of the setup page.
+To stop the app, click **Stop the app** at the top of the setup page. **Restart the app** next to it stops and starts it again, keeping your settings and stream stats.
 
 ## Limits
 
