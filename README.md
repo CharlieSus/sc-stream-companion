@@ -104,8 +104,8 @@ You are welcome to modify this however you like. A quick map:
 | `src/telemetry.js` | The connection to the game. |
 | `src/mock-game.js` | The made-up game that demo mode plays. |
 | `src/config.js` | The default settings, and the checks every setting goes through. |
-| `src/sim-game.js` | The made-up game behind the browser demo, steered by buttons. |
-| `docs/demo/`, `tools/` | The browser demo, and what builds it. Run `node tools/build-demo.js` after changing `web/` or `src/`. |
+| `src/sim-game.js` | The made-up game behind the browser demo, steered by buttons. Repository only: not in the downloaded zip. |
+| `docs/demo/`, `tools/` | The browser demo, and what builds it. Repository only: not in the downloaded zip. Run `node tools/build-demo.js` after changing `web/` or `src/`. |
 | `src/index.js` | The local web server and settings. |
 | `web/overlay.js`, `web/overlay.css` | How widgets are drawn. |
 | `web/index.html` | The setup page. |
