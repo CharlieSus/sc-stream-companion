@@ -27,8 +27,20 @@
 
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY)); } catch { /* nothing saved, or storage is off */ }
+  // Widgets added to the first layout since a visitor's setup was saved are given to them too, so the buttons
+  // that go with those widgets do something. STARTER_VERSION goes up whenever ADDED gets a new entry.
+  const STARTER_VERSION = 2, ADDED = { 2: ['work'] };
+  if (saved && Array.isArray(saved.panels)) {
+    for (let v = (saved.starter || 1) + 1; v <= STARTER_VERSION; v++) {
+      for (const id of ADDED[v] || []) {
+        if (saved.panels.some((p) => p.id === id)) continue;
+        saved.panels.push(STARTER.panels.find((p) => p.id === id));
+        if (saved.layout && saved.layout.items) saved.layout.items['panel:' + id] = STARTER.layout.items['panel:' + id];
+      }
+    }
+  }
   const cfg = config.fromSaved(saved && Array.isArray(saved.panels) ? saved : STARTER);
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...cfg, game: undefined, port: undefined })); } catch { /* storage is off: the setup lasts until the page closes */ } };
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...cfg, game: undefined, port: undefined, starter: STARTER_VERSION })); } catch { /* storage is off: the setup lasts until the page closes */ } };
 
   const tracker = new state.Tracker();
   const game = sim.createSim();
