@@ -195,7 +195,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const api = (path, body) => fetch(path, body ? { method: 'POST', body: JSON.stringify(body) } : undefined).then((r) => r.json());
 const STATUS = { live: ['Live', 'live'], menu: ['Linked · in menu', 'live'], offline: ['Game not found', ''], no_passphrase: ['Passphrase needed', 'bad'], bad_passphrase: ['Passphrase rejected', 'bad'] };
-const urlFor = (p) => `${location.origin}/overlay.html?w=panel&id=${p.id}`;
+// Where this page is served from, so widget addresses are right wherever the app runs.
+const BASE = new URL('.', location.href).href;
+const urlFor = (p) => `${BASE}overlay.html?w=panel&id=${p.id}`;
 let cfg = null, fields = [], byId = {};
 
 // "Show while" chips, shared by built and ready-made widgets. None lit means always.
@@ -356,7 +358,7 @@ $('addPanel').onclick = () => {
 
 // ── 04 Stream layout: one full-screen source, widgets dragged into place ──
 const widgetKeys = () => [...cfg.panels.map((p) => ['panel:' + p.id, p.title || 'Untitled']), ...FIXED.map(([w, n]) => [w, n])];
-const editUrl = (key) => (key.startsWith('panel:') ? `/overlay.html?w=panel&id=${key.slice(6)}&stage=1` : `/overlay.html?w=${key}&sample=1`);
+const editUrl = (key) => (key.startsWith('panel:') ? `overlay.html?w=panel&id=${key.slice(6)}&stage=1` : `overlay.html?w=${key}&sample=1`);
 const stageScale = () => $('stage').clientWidth / cfg.layout.width;
 let drag = null;
 function place(el, it) {
@@ -369,7 +371,7 @@ function place(el, it) {
 }
 function showLayout() {
   const L = cfg.layout, stage = $('stage'), keys = widgetKeys();
-  $('canvasUrl').textContent = `${location.origin}/canvas.html`;
+  $('canvasUrl').textContent = `${BASE}canvas.html`;
   if (document.activeElement !== $('cw')) $('cw').value = L.width;
   if (document.activeElement !== $('ch')) $('ch').value = L.height;
   stage.style.aspectRatio = `${L.width} / ${L.height}`;
@@ -482,7 +484,7 @@ function showFixed() {
   }
 }
 for (const [w, name, size] of FIXED) {
-  const url = `${location.origin}/overlay.html?w=${w}`;
+  const url = `${BASE}overlay.html?w=${w}`;
   const tr = $('urls').insertRow();
   tr.innerHTML = `<td>${name}</td><td><code>${url}</code></td><td>${size}</td><td><button>Copy</button></td>`;
   tr.querySelector('button').onclick = () => navigator.clipboard.writeText(url);

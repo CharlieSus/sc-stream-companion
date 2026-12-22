@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SC Stream Companion: try it in your browser</title>
+<style>
+  :root { --bg: #0b0e13; --panel: #12171f; --line: #222c39; --text: #e6edf5; --dim: #93a4b6; --accent: #35c8ff; --live: #e5484d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px; color: var(--text); background: var(--bg); overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  /* Top bar */
+  #top { display: flex; align-items: center; gap: 14px; padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  #top h1 { font-size: 16px; margin: 0; white-space: nowrap; }
+  #top h1 small { font-size: 11px; font-weight: 600; letter-spacing: 0.12em; color: var(--accent); margin-left: 8px; }
+  #tabs { display: flex; gap: 4px; margin-left: 8px; }
+  #tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; color: var(--dim); font-weight: 600; white-space: nowrap; }
+  #tabs button:hover { color: var(--text); }
+  #tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+  #top .note { flex: 1; text-align: right; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #get { color: #05080d; background: var(--accent); text-decoration: none; font-weight: 600; padding: 7px 14px; border-radius: 4px; white-space: nowrap; }
+  #get:hover { background: #7adcff; }
+
+  #body { flex: 1; display: flex; min-height: 0; }
+
+  /* The buttons that steer the made-up game */
+  #controls { width: 232px; flex: none; overflow-y: auto; padding: 12px; background: var(--panel); border-right: 1px solid var(--line); }
+  #controls h2 { font-size: 13px; margin: 0 0 4px; }
+  #controls p { margin: 0 0 10px; font-size: 12px; color: var(--dim); line-height: 1.4; }
+  #controls h3 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 14px 0 6px; font-weight: 600; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .acts button { background: #1a222d; border: 1px solid var(--line); border-radius: 4px; padding: 7px 4px; font-size: 12px; line-height: 1.2; min-height: 34px; }
+  .acts button:hover:not(:disabled) { border-color: var(--accent); }
+  .acts button.lit { background: rgba(53, 200, 255, 0.18); border-color: var(--accent); color: #fff; }
+  .acts button:disabled { opacity: 0.35; cursor: default; }
+  #over { margin-top: 18px; width: 100%; background: none; border: 1px solid var(--line); border-radius: 4px; padding: 7px; color: var(--dim); font-size: 12px; }
+  #over:hover { color: var(--text); border-color: var(--dim); }
+
+  /* The two views sit on top of each other; the hidden one keeps its size so nothing in it re-measures. */
+  #views { flex: 1; position: relative; min-width: 0; }
+  .view { position: absolute; inset: 0; visibility: hidden; pointer-events: none; }
+  .view.on { visibility: visible; pointer-events: auto; }
+  #setup iframe { width: 100%; height: 100%; border: 0; background: #0b0f14; }
+
+  /* A made-up stream page: player, channel line and chat */
+  #watch { display: flex; }
+  #main { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-y: auto; }
+  #player { position: relative; flex: none; overflow: hidden; background:
+      radial-gradient(1px 1px at 12% 22%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 31% 71%, #cfe 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 47% 13%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 58% 44%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 66% 83%, #ddf 50%, transparent 51%), radial-gradient(1.5px 1.5px at 79% 27%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 88% 62%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 22% 91%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 93% 9%, #fff 50%, transparent 51%), radial-gradient(1px 1px at 5% 55%, #fff 50%, transparent 51%),
+      radial-gradient(ellipse 70% 60% at 85% 110%, #7a3b12 0%, #3b1c0c 35%, transparent 70%),
+      radial-gradient(ellipse 60% 50% at 10% -10%, #12324f 0%, transparent 70%), #05080d; }
+  #screen { position: absolute; left: 0; top: 0; border: 0; background: transparent; transform-origin: 0 0; }
+  #scene { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255, 255, 255, 0.28); white-space: nowrap; }
+  #livebadge { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; padding: 2px 6px; border-radius: 3px; margin-left: 6px; vertical-align: 2px; background: var(--live); color: #fff; }
+  #channel { display: flex; align-items: center; gap: 12px; padding: 12px 16px; }
+  #avatar { width: 46px; height: 46px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; color: #05080d; background: linear-gradient(135deg, var(--accent), #7a5cff); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--live); }
+  #channel b { font-size: 15px; }
+  #channel .title { color: var(--text); margin: 2px 0; }
+  #channel .tags { color: var(--dim); font-size: 12px; }
+  #channel .tags span { display: inline-block; background: #1a222d; border-radius: 10px; padding: 1px 9px; margin-right: 5px; }
+  #viewers { margin-left: auto; color: var(--live); font-weight: 600; white-space: nowrap; }
+  #chat { width: 290px; flex: none; display: flex; flex-direction: column; background: var(--panel); border-left: 1px solid var(--line); }
+  #chat h2 { margin: 0; padding: 10px 12px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line); text-align: center; }
+  #lines { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px 12px; gap: 5px; }
+  #lines div { line-height: 1.35; overflow-wrap: anywhere; }
+  #lines b { font-weight: 600; }
+  #say { margin: 0 12px 12px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); font-size: 12px; }
+
+  @media (max-width: 1100px) { #chat { display: none; } #top .note { display: none; } }
+  @media (max-width: 720px) {
+    #body { flex-direction: column-reverse; }
+    #controls { width: auto; max-height: 42%; border-right: 0; border-top: 1px solid var(--line); }
+    .acts { grid-template-columns: repeat(3, 1fr); }
+    #top h1 small { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="top">
+  <h1>SC Stream Companion<small>DEMO</small></h1>
+  <div id="tabs" role="tablist">
+    <button role="tab" id="tabWatch" aria-selected="true" aria-controls="watch">Watch the stream</button>
+    <button role="tab" id="tabSetup" aria-selected="false" aria-controls="setup">Set up your widgets</button>
+  </div>
+  <span class="note">Everything on this page is made up: the game, the streamer and the chat. It all runs in your browser.</span>
+  <a id="get" href="https://github.com/CharlieSus/sc-stream-companion">Get it free</a>
+</div>
+<div id="body">
+  <aside id="controls" aria-label="Game controls">
+    <h2>Play the game</h2>
+    <p>There is no real game here. Click a button and the widgets react as they would on stream.</p>
+    <div id="groups"></div>
+    <button id="over" title="Forgets the setup saved in this browser and loads the starting layout">Start over with the first layout</button>
+  </aside>
+  <div id="views">
+    <div class="view on" id="watch" role="tabpanel" aria-labelledby="tabWatch">
+      <div id="main">
+        <div id="player">
+          <span id="scene"></span>
+          <iframe id="screen" title="Stream with the overlay" allowtransparency="true"></iframe>
+        </div>
+        <div id="channel">
+          <div id="avatar" aria-hidden="true">DP</div>
+          <div>
+            <b>DemoPilot</b> <span id="livebadge">LIVE</span>
+            <div class="title">Medical runs out of Area18, come hang out</div>
+            <div class="tags"><span>Star Citizen</span><span>English</span><span>Overlay demo</span></div>
+          </div>
+          <div id="viewers"></div>
+        </div>
+      </div>
+      <aside id="chat" aria-label="Made-up stream chat">
+        <h2>Stream chat</h2>
+        <div id="lines" aria-live="off"></div>
+        <div id="say">Chat is made up for this demo</div>
+      </aside>
+    </div>
+    <div class="view" id="setup" role="tabpanel" aria-labelledby="tabSetup"><iframe title="Setup page"></iframe></div>
+  </div>
+</div>
+<script src="app.js"></script>
+<script src="host.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const D = window.SCDEMO;
+
+// --- game buttons ---
+const buttons = [];
+for (const group of [...new Set(D.actions.map((a) => a.group))]) {
+  $('groups').insertAdjacentHTML('beforeend', `<h3>${group}</h3><div class="acts"></div>`);
+  const box = $('groups').lastChild;
+  for (const a of D.actions.filter((x) => x.group === group)) {
+    const b = document.createElement('button');
+    b.textContent = a.label;
+    b.onclick = () => { D.act(a.id); refresh(); };
+    box.appendChild(b);
+    buttons.push([a.id, b]);
+  }
+}
+function refresh() {
+  for (const [id, b] of buttons) {
+    b.disabled = !D.can(id);
+    b.classList.toggle('lit', D.lit(id));
+    b.setAttribute('aria-pressed', D.lit(id));
+  }
+  const s = D.state(), ctx = s.ctx || [];
+  $('scene').textContent = ctx.includes('down') ? 'Down and waiting for a medic' : ctx.includes('quantum') ? 'Quantum travel' : ctx.includes('gunner') ? 'In the turret'
+    : ctx.includes('pilot') ? 'In the pilot seat' : 'On foot';
+}
+setInterval(refresh, 250);
+refresh();
+$('over').onclick = () => { if (confirm('Forget the setup saved in this browser and go back to the first layout?')) D.startOver(); };
+
+// --- tabs ---
+function showTab(name) {
+  for (const t of ['watch', 'setup']) {
+    $(t).classList.toggle('on', t === name);
+    $(t === 'watch' ? 'tabWatch' : 'tabSetup').setAttribute('aria-selected', t === name);
+  }
+  const frame = $('setup').firstChild;
+  if (name === 'setup' && !frame.src) frame.src = 'setup.html';
+  if (name === 'watch') fit();
+}
+$('tabWatch').onclick = () => showTab('watch');
+$('tabSetup').onclick = () => showTab('setup');
+
+// --- the player: the overlay is a whole screen (1920 x 1080 unless changed on the setup page), scaled to fit ---
+function fit() {
+  const { width, height } = D.layout(), main = $('main'), screen = $('screen');
+  const k = Math.min(main.clientWidth / width, (main.clientHeight - 76) / height);
+  $('player').style.height = height * k + 'px';
+  screen.width = width; screen.height = height;
+  screen.style.transform = `translate(${(main.clientWidth - width * k) / 2}px, 0) scale(${k})`;
+}
+addEventListener('resize', fit);
+setInterval(fit, 1000);
+fit();
+$('screen').src = 'canvas.html';
+
+// --- made-up chat ---
+const NAMES = [['orbitfox', '#ff8a65'], ['quietnebula', '#81c784'], ['hull_breach', '#64b5f6'], ['saltedcargo', '#ffd54f'], ['m50enjoyer', '#ba68c8'],
+  ['driftwood_9', '#4dd0e1'], ['notapirate', '#e57373'], ['boxmover', '#aed581'], ['tinyaurora', '#f06292'], ['kilo_tango', '#9fa8da']];
+const IDLE = ['that overlay is clean', 'is the overlay custom?', 'what ship is this', 'first time here, hi', 'how long has the stream been going', 'o7',
+  'those dials are nice', 'the shield diagram is so good', 'can you show the cargo bay', 'love the heartbeat line', 'is this live server?', 'gl on the run'];
+const REACT = {
+  hit: ['ouch', 'shields!!', 'who is shooting', 'evasive!', 'that hull bar', 'uh oh'], missile: ['MISSILE', 'flares flares flares', 'break left', 'incoming'],
+  quantum: ['where are we going', 'zoom', 'quantum time', 'brb getting snacks'], nav: ['nav mode, shields down', 'cruise time'], lowfuel: ['uhh fuel?', 'you are running on fumes', 'refuel maybe'],
+  repair: ['good as new', 'nice, topped up'], hurt: ['oof', 'use a med pen', 'careful'], drink: ['cheers', 'one more', 'drinking on the job'], heal: ['all better', 'nice save'],
+  down: ['NOOO', 'medic!', 'someone rescue them', 'o7'], die: ['RIP', 'o7', 'F', 'back to the hab'], respawn: ['welcome back', 'take two', 'round 2'],
+  accept: ['new contract lets go', 'what does it pay'], objective: ['GG', 'nice', 'easy money', 'one down'],
+  pilot: ['wheels up', 'lets fly'], turret: ['pew pew', 'gunner seat best seat'], rover: ['rover time', 'ground game'], foot: ['stretching the legs'],
+  combat: ['weapons hot'], mining: ['rock time', 'mining arc'],
+};
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const recent = [];
+function say(text) {
+  if (recent.includes(text)) return; // no line twice in a row
+  recent.push(text);
+  if (recent.length > 6) recent.shift();
+  const [name, color] = pick(NAMES), el = document.createElement('div'), b = document.createElement('b');
+  b.textContent = name;
+  b.style.color = color;
+  el.append(b, ': ' + text);
+  $('lines').appendChild(el);
+  while ($('lines').children.length > 40) $('lines').firstChild.remove();
+}
+for (let i = 0; i < 8; i++) say(pick(IDLE));
+(function idle() { say(pick(IDLE)); setTimeout(idle, 2500 + Math.random() * 5000); })();
+D.onAction((id) => { for (let i = 0, n = 1 + Math.floor(Math.random() * 3); i < n && REACT[id]; i++) setTimeout(() => say(pick(REACT[id])), 300 + i * 500 + Math.random() * 400); });
+let watching = 128;
+setInterval(() => { watching = Math.max(90, watching + Math.round(Math.random() * 6 - 3)); $('viewers').textContent = watching + ' watching'; }, 3000);
+$('viewers').textContent = watching + ' watching';
+</script>
+</body>
+</html>

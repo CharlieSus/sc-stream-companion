@@ -81,7 +81,7 @@ To stop the app, click **Stop the app** at the top of the setup page. **Restart 
 
 ## Try it without the game
 
-**In your browser:** [open the demo](https://charliesus.github.io/sc-stream-companion/demo/). It is a recording of made-up game data playing on a stream layout, with nothing to install.
+**In your browser:** [open the demo](https://charliesus.github.io/sc-stream-companion/demo/). It is the real setup page with a made-up game: build widgets, place them, then click buttons such as *Take a hit* or *Quantum travel* and watch them react on a pretend stream. Nothing to install, and your setup there stays in your own browser.
 
 **On your PC:** Double-click **Try the demo.bat**. It plays made-up game data on a loop (on foot, flying, quantum travel, a fight, downed) so you can see every widget and build a layout before you launch Star Citizen. The demo keeps its own settings and its own address, so it can run beside the real app.
 
@@ -101,7 +101,9 @@ You are welcome to modify this however you like. A quick map:
 | `src/state.js` | Turns game frames into what the widgets receive, including the privacy switches and stream stats. |
 | `src/telemetry.js` | The connection to the game. |
 | `src/mock-game.js` | The made-up game that demo mode plays. |
-| `docs/demo/`, `tools/build-demo.js` | The browser demo, and the script that records it again after a change (`node tools/build-demo.js`). |
+| `src/config.js` | The default settings, and the checks every setting goes through. |
+| `src/sim-game.js` | The made-up game behind the browser demo, steered by buttons. |
+| `docs/demo/`, `tools/` | The browser demo, and what builds it. Run `node tools/build-demo.js` after changing `web/` or `src/`. |
 | `src/index.js` | The local web server and settings. |
 | `web/overlay.js`, `web/overlay.css` | How widgets are drawn. |
 | `web/index.html` | The setup page. |

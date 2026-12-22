@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SC Stream Companion</title>
+<style>
+  /* Our own sci-fi console look. No game artwork, fonts or logos are used. */
+  :root { --a: #35c8ff; --a-rgb: 53, 200, 255; --ink: #dff3ff; --dim: #86a9bd; --bg: #04090e; --warn: #ffc53d; --crit: #ff4d5e; --cut: 16px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 0 0 70px; color: var(--ink); font-family: Bahnschrift, "Segoe UI", system-ui, sans-serif; letter-spacing: 0.02em;
+    background:
+      radial-gradient(ellipse 70% 40% at 50% -10%, rgba(var(--a-rgb), 0.16), transparent 70%),
+      linear-gradient(rgba(var(--a-rgb), 0.035) 1px, transparent 1px) 0 0 / 44px 44px,
+      linear-gradient(90deg, rgba(var(--a-rgb), 0.035) 1px, transparent 1px) 0 0 / 44px 44px, var(--bg);
+    background-attachment: fixed; }
+  .wrap { max-width: 1640px; margin: 0 auto; padding: 0 28px; }
+  header { border-bottom: 1px solid rgba(var(--a-rgb), 0.3); background: rgba(4, 12, 18, 0.85); position: sticky; top: 0; z-index: 5; backdrop-filter: blur(6px); }
+  header .wrap { display: flex; align-items: center; gap: 18px; height: 62px; }
+  .brand { font-size: 20px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #fff; text-shadow: 0 0 14px rgba(var(--a-rgb), 0.6); }
+  .brand::before { content: ""; display: inline-block; width: 10px; height: 18px; margin-right: 12px; background: var(--a); box-shadow: 0 0 12px var(--a); transform: skewX(-18deg) translateY(2px); }
+  .brand small { color: var(--a); font-weight: 400; letter-spacing: 0.3em; margin-left: 10px; font-size: 11px; }
+  .pill { padding: 5px 14px 4px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; border: 1px solid rgba(var(--a-rgb), 0.4); color: var(--dim);
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); background: rgba(var(--a-rgb), 0.06); }
+  .pill.live { color: #7dffb0; border-color: #2fbf71; background: rgba(47, 191, 113, 0.14); text-shadow: 0 0 8px rgba(125, 255, 176, 0.6); }
+  .pill.bad { color: #ffc0c6; border-color: var(--crit); background: rgba(255, 77, 94, 0.14); }
+  .spacer { flex: 1; }
+  .lede { color: var(--dim); font-size: 14px; line-height: 1.55; margin: 22px 0 6px; max-width: 900px; }
+
+  section { position: relative; isolation: isolate; margin-top: 26px; padding: 20px 24px 22px; }
+  section::before, section::after { content: ""; position: absolute; z-index: -1; clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
+  section::before { inset: 0; background: linear-gradient(135deg, rgba(var(--a-rgb), 0.75), rgba(var(--a-rgb), 0.14) 30%, rgba(var(--a-rgb), 0.1) 75%, rgba(var(--a-rgb), 0.5)); }
+  section::after { inset: 1px; background: linear-gradient(170deg, #0a1a25, #050c12 60%); }
+  h2 { margin: 0 0 14px; padding-bottom: 9px; font-size: 15px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: #fff;
+    background: linear-gradient(90deg, var(--a) 0 60px, rgba(var(--a-rgb), 0.25) 60px) left bottom / 100% 1px no-repeat; }
+  h2 i { font-style: normal; color: var(--a); margin-right: 12px; text-shadow: 0 0 10px rgba(var(--a-rgb), 0.7); }
+  h3 { font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--a); margin: 18px 0 8px; font-weight: 600; }
+  p, li { color: #b4cbd9; font-size: 14px; line-height: 1.55; margin: 8px 0; } small { color: var(--dim); } b { color: #fff; font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; }
+  label { display: block; margin: 8px 0; font-size: 14px; } label small { margin-left: 6px; }
+  input[type=text], input[type=password], input[type=number], select { background: #07131b; border: 1px solid rgba(var(--a-rgb), 0.3); color: var(--ink); padding: 7px 10px; font: inherit; font-size: 14px; outline: 0; }
+  input:focus, select:focus { border-color: var(--a); box-shadow: 0 0 0 1px rgba(var(--a-rgb), 0.4), 0 0 14px rgba(var(--a-rgb), 0.25); }
+  input[type=checkbox] { accent-color: var(--a); width: 15px; height: 15px; vertical-align: -2px; }
+  input[type=range] { accent-color: var(--a); vertical-align: middle; width: 160px; }
+  input[type=color] { background: none; border: 1px solid rgba(var(--a-rgb), 0.4); width: 44px; height: 28px; padding: 2px; vertical-align: middle; }
+  button { font: inherit; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; cursor: pointer; color: var(--a); background: rgba(var(--a-rgb), 0.08); border: 1px solid rgba(var(--a-rgb), 0.5); padding: 7px 16px 6px;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%); transition: background 0.15s, color 0.15s; }
+  button:hover { background: rgba(var(--a-rgb), 0.22); color: #fff; }
+  button.primary { background: var(--a); color: #021018; font-weight: 700; border-color: var(--a); } button.primary:hover { background: #7cdcff; color: #021018; }
+  button.danger { color: #ff9aa3; border-color: rgba(255, 77, 94, 0.6); background: rgba(255, 77, 94, 0.08); } button.danger:hover { background: rgba(255, 77, 94, 0.25); color: #fff; }
+  button.mini { padding: 2px 9px; font-size: 13px; clip-path: none; letter-spacing: 0; } button.mini:disabled { opacity: 0.25; cursor: default; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+  .chip { clip-path: none; padding: 4px 11px 3px; font-size: 11px; letter-spacing: 0.1em; color: var(--dim); border-color: rgba(var(--a-rgb), 0.25); background: transparent; }
+  .chip.on { color: #021018; background: var(--a); border-color: var(--a); font-weight: 700; box-shadow: 0 0 10px rgba(var(--a-rgb), 0.45); }
+  code { background: #07131b; border: 1px solid rgba(var(--a-rgb), 0.18); padding: 3px 8px; font-size: 13px; color: #bfe9ff; font-family: Consolas, monospace; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; } td, th { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid rgba(var(--a-rgb), 0.14); }
+  th { color: var(--dim); font-weight: 500; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; }
+  .warn { border-left: 2px solid var(--warn); padding: 2px 12px; margin: 12px 0; background: rgba(255, 197, 61, 0.05); }
+  .glass { border: 1px solid rgba(var(--a-rgb), 0.18); background:
+    radial-gradient(ellipse 80% 70% at 80% 120%, rgba(122, 59, 18, 0.55), transparent 70%), radial-gradient(ellipse 60% 60% at 10% -20%, rgba(18, 50, 79, 0.9), transparent 70%), #05080d; }
+
+  .pcard { display: grid; grid-template-columns: minmax(360px, 480px) minmax(0, 1fr); gap: 22px; border: 1px solid rgba(var(--a-rgb), 0.18); background: rgba(4, 12, 18, 0.6); padding: 16px 18px; margin-bottom: 14px; }
+  .pcard iframe { width: 100%; height: 100%; min-height: 300px; border: 0; display: block; }
+  .pcard.wide { grid-template-columns: minmax(0, 1fr); } .pcard.wide iframe { min-height: 110px; height: 110px; }
+  .pcard .head { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .items { list-style: none; margin: 0 0 10px; padding: 0; }
+  .items li { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 1px solid rgba(var(--a-rgb), 0.12); color: var(--ink); margin: 0; }
+  .items li span { flex: 1; } .items li.off span { color: var(--dim); }
+  .urlrow { display: flex; gap: 8px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+  .size { color: var(--a); }
+
+  #stage { position: relative; width: 100%; overflow: hidden; margin-top: 12px; }
+  #stage .item { position: absolute; cursor: grab; outline: 1px dashed rgba(var(--a-rgb), 0.35); outline-offset: -1px; touch-action: none; }
+  #stage .item:hover { outline-color: var(--a); } #stage .item.dragging { cursor: grabbing; outline: 1px solid var(--a); box-shadow: 0 0 24px rgba(var(--a-rgb), 0.35); }
+  #stage iframe { border: 0; transform-origin: 0 0; pointer-events: none; display: block; }
+  #stage .guide { position: absolute; background: #ff4fd8; box-shadow: 0 0 6px #ff4fd8; pointer-events: none; z-index: 5; }
+  #stage .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); font-size: 14px; letter-spacing: 0.1em; }
+
+  .preview { display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 12px; margin-top: 16px; }
+  .pv { position: relative; padding: 30px 12px 12px; }
+  .pv > b { position: absolute; left: 14px; top: 9px; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--a); font-weight: 600; }
+  .pv iframe { width: 100%; height: 150px; border: 0; display: block; }
+  .pv .hint { display: block; font-size: 12px; color: var(--dim); margin: 2px 2px 6px; } .pv .hint.off { color: var(--warn); }
+  .pv .lbl { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); margin: 0 2px; }
+  @media (max-width: 900px) { .grid2, .pcard { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <span class="brand">SC Stream Companion<small>UNOFFICIAL</small></span>
+  <span class="pill" id="status">…</span>
+  <span class="spacer"></span>
+  <button id="restart" title="Stops the app and starts it again. Your settings and this stream's stats are kept.">Restart the app</button>
+  <button class="danger" id="quit" title="Stops the app and its overlays">Stop the app</button>
+</div></header>
+
+<div class="wrap">
+<p class="lede">Shows your own Star Citizen telemetry as overlay widgets for OBS. Everything runs on this PC: telemetry data is never sent anywhere. This is a fan project. It is not endorsed or supported by RSI or Cloud Imperium Games.</p>
+
+<div class="grid2">
+<section>
+  <h2><i>01</i>Link to the game</h2>
+  <p>In Star Citizen: <b>Options › Comms, FOIP, VR &amp; Head Tracking</b>, set <b>Game Telemetry</b> to Yes, then click <b>Game Telemetry Passphrase</b> to copy it.</p>
+  <label>Passphrase <input type="password" id="pass" size="30" autocomplete="off" placeholder=""></label>
+  <label>Game address <input type="text" id="addr" size="18"></label>
+  <button class="primary" id="saveGame">Save and connect</button>
+  <p><small>The passphrase is stored only in <code>config.json</code> next to this app. It is never shown again and never put in a widget URL.</small></p>
+  <h3>Look</h3>
+  <label>Main color <input type="color" id="accent"></label>
+  <label>Panel darkness <input type="range" id="opacity" min="0" max="100" step="2"> <small id="opacityText"></small></label>
+  <label>Font <select id="font"><option value="bahnschrift">Technical (Bahnschrift)</option><option value="segoe">Clean (Segoe UI)</option><option value="mono">Terminal (Consolas)</option><option value="serif">Serif (Georgia)</option></select></label>
+  <label>Corners <select id="corners"><option value="cut">Cut</option><option value="round">Rounded</option><option value="square">Square</option></select></label>
+  <h3>Extras <small>all optional</small></h3>
+  <div id="extras"></div>
+</section>
+<section>
+  <h2><i>02</i>What viewers may see</h2>
+  <div id="toggles"></div>
+  <label>Location delay <input type="number" id="delay" min="0" max="3600" style="width:90px"> seconds</label>
+  <div class="warn"><small>Location, quantum destination and contract text tell viewers where you are. They are off by default. The delay helps against stream sniping but does not remove the risk. A switch that is off wins over any widget.</small></div>
+  <button id="reset">Reset “this stream” stats</button>
+  <p><small>Stream stats carry on if the app restarts within 30 minutes. After that, a new stream starts from zero.</small></p>
+</section>
+</div>
+
+<section>
+  <h2 id="build"><i>03</i>Build your widgets</h2>
+  <p>Pick what goes in each widget and in what order. The preview shows every row; on stream, a row appears only while the game has a value for it, and the whole widget slides away when it has nothing to show. In the Dials layout, anything with a scale becomes a gauge and the rest stay as big numbers.</p>
+  <div id="panels"></div>
+  <button class="primary" id="addPanel">+ New widget</button>
+</section>
+
+<section>
+  <h2><i>04</i>Place them on your stream</h2>
+  <p>Add <b>one</b> Browser source to OBS with the URL and size below, covering the whole scene. Then switch widgets on here and drag them where you want them. Changes show on stream straight away, and you never have to size a widget in OBS. Widgets snap to each other's edges and centers, and to the edges and center of the stream; a pink line shows what they lined up with. Hold <b>Alt</b> while dragging to place one freely.</p>
+  <div class="urlrow"><code id="canvasUrl"></code><button id="copyCanvas">Copy URL</button>
+    <span>Size <input type="number" id="cw" min="640" max="7680" style="width:86px"> × <input type="number" id="ch" min="360" max="4320" style="width:86px"></span>
+    <small>Match your OBS canvas (Settings › Video › Base resolution).</small></div>
+  <h3>On stream</h3>
+  <div class="chips" id="layoutList"></div>
+  <div id="stage" class="glass"></div>
+  <h3>Back up or share this setup</h3>
+  <div class="urlrow"><button id="exportSetup">Save setup to a file</button><button id="importSetup">Load setup from a file</button><input type="file" id="importFile" accept=".json,application/json" hidden>
+    <small id="setupNote">Your widgets, their places and your look. Never your passphrase, and never the switches for what viewers may see.</small></div>
+</section>
+
+<section>
+  <h2><i>05</i>Ready-made widgets</h2>
+  <p>These work in the layout above too. The previews use made-up example values so you can see what each one looks like. If you prefer a separate Browser source per widget, use these URLs.</p>
+  <table id="urls"><tr><th>Widget</th><th>URL</th><th>Size</th><th></th></tr></table>
+  <div class="preview" id="preview"></div>
+</section>
+</div>
+
+<script src="shim.js"></script>
+<script>
+const FIXED = [['quantum', 'Quantum travel', '400 × 150'], ['session', 'This stream', '460 × 130'], ['contract', 'Contract tracker', '460 × 170'], ['location', 'Location', '400 × 120']];
+const TOGGLES = [
+  ['vitals', 'Player values', 'health, heart rate, seat…'], ['ship', 'Ship values', 'hull, shields, speed…'], ['quantum', 'Quantum travel'], ['session', 'This-stream stats'],
+  ['uec', 'aUEC earned this stream', 'change only, never your balance'], ['contract', 'Contract text', 'can name places'], ['location', 'Location and quantum destination', 'delayed'],
+];
+const SIZES = [[0.75, 'Small'], [1, 'Normal'], [1.25, 'Large'], [1.5, 'Larger'], [2, 'Huge']];
+// Look extras: each one is a switch in the app's style settings, off until ticked.
+const EXTRAS = [
+  ['ghost', 'Damage ghost on bars', 'the part you lost stays lit for a moment'],
+  ['pulse', 'Red pulsing frame when something is critical'],
+  ['edgeSlide', 'Slide in from the nearest screen edge', 'full-screen source; otherwise from the left'],
+  ['shieldPlus', 'Detailed shield diagram', 'hit flash, hull % in the middle, ground vehicle outline'],
+  ['liveTrace', 'Heartbeat trace follows health', 'health color, flat line while downed'],
+];
+// Values that are words, not numbers. The layout list says "text" for these.
+const WORDS = ['intox', 'breathable', 'locomotion', 'seat', 'crew_role', 'operator_mode', 'ship_name', 'master_mode', 'gear', 'landed', 'weapon_preset',
+  'location', 'location_full', 'qt_dest', 'contract_title', 'contract_objective'];
+// The layout list is worded for what is in the widget: no "bars" without a bar, no "numbers" for a ship name, no
+// "warning lights" without any. A layout that would look the same as another for this widget is left out, unless it is the one in use.
+function layoutChoices(p) {
+  const fs = p.items.map((id) => byId[id]).filter(Boolean);
+  const bars = fs.some((f) => f.kind === 'bar'), lights = fs.some((f) => f.kind === 'ann');
+  const gauges = fs.filter((f) => f.kind === 'bar' || f.dial), plain = fs.filter((f) => f.kind === 'value' && !f.dial);
+  const big = (list) => { const w = list.filter((f) => WORDS.includes(f.id)).length; return !w ? 'big numbers' : w === list.length ? 'big text' : 'big numbers and text'; };
+  const cap = (t) => t[0].toUpperCase() + t.slice(1);
+  const rows = bars ? 'Rows with bars' : 'Rows';
+  const list = [['rows', rows]];
+  if (lights) list.push(['side', rows + ', warning lights on the right']);
+  else if (p.layout === 'side') list.push(['side', 'Rows (no warning lights in this widget)']);
+  // Big numbers: every bar and value becomes a large figure. With neither in the widget it is the same as rows.
+  if (gauges.length || plain.length) list.push(['tiles', cap(big([...gauges, ...plain]))]);
+  else if (p.layout === 'tiles') list.push(['tiles', 'Rows (nothing here to enlarge)']);
+  if (gauges.length) list.push(['dials', plain.length ? (big(plain).includes(' and ') ? 'Dials, ' : 'Dials and ') + big(plain) : 'Dials']);
+  else if (p.layout === 'dials') list.push(['dials', plain.length ? cap(big(plain)) + ' (nothing here has a dial)' : 'Rows (nothing here has a dial)']);
+  list.push(['strip', 'Strip (one thin row)']);
+  return list;
+}
+// What a layout cannot draw, by the kind of item.
+const LEFT_OUT = { strip: ['weapons', 'lamps'] };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const api = (path, body) => fetch(path, body ? { method: 'POST', body: JSON.stringify(body) } : undefined).then((r) => r.json());
+const STATUS = { live: ['Live', 'live'], menu: ['Linked · in menu', 'live'], offline: ['Game not found', ''], no_passphrase: ['Passphrase needed', 'bad'], bad_passphrase: ['Passphrase rejected', 'bad'] };
+// Where this page is served from, so widget addresses are right wherever the app runs.
+const BASE = new URL('.', location.href).href;
+const urlFor = (p) => `${BASE}overlay.html?w=panel&id=${p.id}`;
+let cfg = null, fields = [], byId = {};
+
+// "Show while" chips, shared by built and ready-made widgets. None lit means always.
+const ctxChips = (list, attrs) => `<div class="chips">${cfg.contexts.map((c) => `<button class="chip ${list.includes(c.id) ? 'on' : ''}" ${attrs} data-ctx="${c.id}">${esc(c.label)}</button>`).join('')}</div>`;
+const toggled = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+
+function show(c) {
+  cfg = c;
+  noteChanges(c);
+  $('addr').value = c.game.addr;
+  $('pass').placeholder = c.mock ? 'demo mode: not needed' : c.game.hasPassphrase ? 'saved · paste to replace' : 'paste here';
+  $('delay').value = c.locationDelaySec;
+  $('accent').value = c.accent;
+  $('opacity').value = c.style.opacity;
+  $('opacityText').textContent = c.style.opacity + '%';
+  $('font').value = c.style.font;
+  $('corners').value = c.style.corners;
+  $('extras').innerHTML = EXTRAS.map(([k, name, note]) => `<label><input type="checkbox" data-k="${k}" ${c.style[k] ? 'checked' : ''}> ${name}${note ? `<small>(${note})</small>` : ''}</label>`).join('');
+  $('toggles').innerHTML = TOGGLES.map(([k, name, note]) => `<label><input type="checkbox" data-k="${k}" ${c.show[k] ? 'checked' : ''}> ${name}${note ? `<small>(${note})</small>` : ''}</label>`).join('');
+  showPanels();
+  showLayout();
+  showFixed();
+}
+const save = (patch) => api('/api/config', patch).then(show);
+$('toggles').onchange = (e) => save({ show: { [e.target.dataset.k]: e.target.checked } });
+$('delay').onchange = () => save({ locationDelaySec: Number($('delay').value) });
+$('accent').onchange = () => save({ accent: $('accent').value });
+$('opacity').onchange = () => save({ style: { opacity: Number($('opacity').value) } });
+$('opacity').oninput = () => { $('opacityText').textContent = $('opacity').value + '%'; };
+$('font').onchange = () => save({ style: { font: $('font').value } });
+$('corners').onchange = () => save({ style: { corners: $('corners').value } });
+$('extras').onchange = (e) => save({ style: { [e.target.dataset.k]: e.target.checked } });
+$('saveGame').onclick = () => save({ game: { addr: $('addr').value, passphrase: $('pass').value } }).then(() => { $('pass').value = ''; });
+$('reset').onclick = () => api('/api/session/reset', {});
+// Restart: ask the app to restart, wait until it answers again, then load the page afresh.
+$('restart').onclick = async () => {
+  $('restart').disabled = true;
+  $('restart').textContent = 'Restarting…';
+  await api('/api/restart', {}).catch(() => {});
+  await new Promise((r) => setTimeout(r, 1200));
+  for (let i = 0; i < 40; i++) {
+    if (await fetch('/api/state').then((r) => r.ok, () => false)) return location.reload();
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  $('restart').textContent = 'Did not come back';
+};
+// Save or load the setup as a file: widgets, layout and look only. The game link and the privacy switches stay on this PC.
+const SETUP_KEYS = ['accent', 'style', 'panels', 'layout', 'fixedShowIn'];
+$('exportSetup').onclick = () => {
+  const data = { app: 'sc-stream-companion', setup: 1 };
+  for (const k of SETUP_KEYS) data[k] = cfg[k];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = 'sc-stream-companion-setup.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('importSetup').onclick = () => $('importFile').click();
+$('importFile').onchange = async () => {
+  const file = $('importFile').files[0], note = $('setupNote');
+  $('importFile').value = '';
+  if (!file) return;
+  try {
+    if (file.size > 90000) throw new Error('too big');
+    const data = JSON.parse(await file.text());
+    if (!data || data.app !== 'sc-stream-companion' || !Array.isArray(data.panels)) throw new Error('not a setup file');
+    if (!confirm('Replace your widgets, their places and your look with the ones in this file?')) return;
+    const patch = {};
+    for (const k of SETUP_KEYS) if (data[k] !== undefined) patch[k] = data[k];
+    await save(patch);
+    location.reload();
+  } catch { note.textContent = 'That file is not a setup saved from this page.'; }
+};
+$('quit').onclick = () => api('/api/quit', {}).then(() => { document.body.innerHTML = '<div class="wrap"><p class="lede">SC Stream Companion has stopped. Your overlays are off. Run the start file again to bring it back.</p></div>'; });
+
+// ── 03 Widget builder ──
+// Each card keeps its preview frame; only the controls are redrawn, so the preview does not reload.
+function controls(p) {
+  const off = (f) => f.gate && !cfg.show[f.gate];
+  const leftOut = (f) => (LEFT_OUT[p.layout] || []).includes(f.kind);
+  const items = p.items.map((id, i) => {
+    const f = byId[id];
+    return `<li class="${off(f) || leftOut(f) ? 'off' : ''}"><span>${esc(f.label)}${off(f) ? ' <small>(switched off in 02)</small>' : leftOut(f) ? ' <small>(does not fit in this layout)</small>' : f.note ? ` <small>(${esc(f.note)})</small>` : ''}</span>
+      <button class="mini" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="Move up">▲</button>
+      <button class="mini" data-act="down" data-i="${i}" ${i === p.items.length - 1 ? 'disabled' : ''} title="Move down">▼</button>
+      <button class="mini" data-act="remove" data-i="${i}" title="Remove">✕</button></li>`;
+  }).join('');
+  const groups = [...new Set(fields.map((f) => f.group))].map((g) => {
+    const opts = fields.filter((f) => f.group === g && !p.items.includes(f.id)).map((f) => `<option value="${f.id}">${esc(f.label)}${f.note ? ' · ' + esc(f.note) : ''}</option>`).join('');
+    return opts ? `<optgroup label="${esc(g)}">${opts}</optgroup>` : '';
+  }).join('');
+  return `<div class="head">
+      <input type="text" data-act="title" value="${esc(p.title)}" size="14" maxlength="40" title="Widget title" placeholder="Title">
+      <select data-act="layout" title="Layout">${layoutChoices(p).map(([v, n]) => `<option value="${v}" ${p.layout === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <select data-act="scale" title="Size">${SIZES.map(([v, n]) => `<option value="${v}" ${Number(p.scale) === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <input type="color" data-act="accent" value="${p.accent || cfg.accent}" title="Widget color">${p.accent ? '<button class="mini" data-act="accentReset" title="Use the main color">main</button>' : ''}
+    </div>
+    <ul class="items">${items || '<li class="off"><span>Nothing in this widget yet</span></li>'}</ul>
+    <select data-act="add"><option value="">+ Add something…</option>${groups}</select>
+    <h3>Show while <small>none lit = always</small></h3>
+    ${ctxChips(p.showIn, 'data-act="ctx"')}
+    <label><input type="checkbox" data-act="warn" ${p.showWhen === 'warn' ? 'checked' : ''}> Only when something in it reaches a warning level</label>
+    <label><input type="checkbox" data-act="big" ${p.big ? 'checked' : ''}> Large text <small>(easier to read on a compressed stream)</small></label>
+    <div class="urlrow"><code>${urlFor(p)}</code><button data-act="copy">Copy URL</button><button class="danger" data-act="delete">Delete</button></div>
+    <p><small>As its own OBS Browser source, set the size to <b class="size">measuring…</b>. In the stream layout below, sizing is automatic.</small></p>`;
+}
+function showPanels() {
+  const host = $('panels');
+  for (const card of [...host.children]) if (!cfg.panels.some((p) => p.id === card.dataset.id)) card.remove();
+  cfg.panels.forEach((p) => {
+    let card = host.querySelector(`[data-id="${p.id}"]`);
+    if (!card) {
+      card = document.createElement('div');
+      card.className = 'pcard';
+      card.dataset.id = p.id;
+      card.innerHTML = `<div class="ctl"></div><iframe class="glass" src="${urlFor(p)}&edit=1" title="Preview"></iframe>`;
+      host.appendChild(card);
+    }
+    card.classList.toggle('wide', p.layout === 'strip' || !!card._tooWide);
+    // Leave the controls alone while someone is typing in them.
+    if (!card.contains(document.activeElement) || document.activeElement.type !== 'text') card.querySelector('.ctl').innerHTML = controls(p);
+  });
+}
+const savePanels = () => save({ panels: cfg.panels });
+function onPanelAction(e) {
+  const el = e.target.closest('[data-act]');
+  const card = e.target.closest('.pcard');
+  if (!el || !card) return;
+  const p = cfg.panels.find((x) => x.id === card.dataset.id);
+  const act = el.dataset.act, i = Number(el.dataset.i);
+  if (e.type === 'click') {
+    if (act === 'up') [p.items[i - 1], p.items[i]] = [p.items[i], p.items[i - 1]];
+    else if (act === 'down') [p.items[i + 1], p.items[i]] = [p.items[i], p.items[i + 1]];
+    else if (act === 'remove') p.items.splice(i, 1);
+    else if (act === 'ctx') p.showIn = toggled(p.showIn, el.dataset.ctx);
+    else if (act === 'accentReset') p.accent = '';
+    else if (act === 'copy') return void navigator.clipboard.writeText(urlFor(p));
+    else if (act === 'delete') cfg.panels = cfg.panels.filter((x) => x !== p);
+    else return;
+  } else {
+    if (act === 'title') p.title = el.value;
+    else if (act === 'layout') p.layout = el.value;
+    else if (act === 'scale') p.scale = Number(el.value);
+    else if (act === 'accent') p.accent = el.value;
+    else if (act === 'warn') p.showWhen = el.checked ? 'warn' : 'always';
+    else if (act === 'big') p.big = el.checked;
+    else if (act === 'add' && el.value) p.items.push(el.value);
+    else return;
+  }
+  savePanels();
+}
+$('panels').addEventListener('click', onPanelAction);
+$('panels').addEventListener('change', onPanelAction);
+$('addPanel').onclick = () => {
+  cfg.panels.push({ id: 'w' + Math.random().toString(36).slice(2, 8), title: 'My widget', layout: 'rows', scale: 1, items: ['health'], showIn: [] });
+  savePanels();
+};
+
+// ── 04 Stream layout: one full-screen source, widgets dragged into place ──
+const widgetKeys = () => [...cfg.panels.map((p) => ['panel:' + p.id, p.title || 'Untitled']), ...FIXED.map(([w, n]) => [w, n])];
+const editUrl = (key) => (key.startsWith('panel:') ? `overlay.html?w=panel&id=${key.slice(6)}&stage=1` : `overlay.html?w=${key}&sample=1`);
+const stageScale = () => $('stage').clientWidth / cfg.layout.width;
+let drag = null;
+function place(el, it) {
+  const s = stageScale(), f = el.firstChild;
+  el.style.left = it.x * s + 'px';
+  el.style.top = it.y * s + 'px';
+  el.style.width = f.width * s + 'px';
+  el.style.height = f.height * s + 'px';
+  f.style.transform = `scale(${s})`;
+}
+function showLayout() {
+  const L = cfg.layout, stage = $('stage'), keys = widgetKeys();
+  $('canvasUrl').textContent = `${BASE}canvas.html`;
+  if (document.activeElement !== $('cw')) $('cw').value = L.width;
+  if (document.activeElement !== $('ch')) $('ch').value = L.height;
+  stage.style.aspectRatio = `${L.width} / ${L.height}`;
+  $('layoutList').innerHTML = keys.map(([k, n]) => `<button class="chip ${L.items[k] && L.items[k].on ? 'on' : ''}" data-key="${k}">${esc(n)}</button>`).join('');
+  for (const el of [...stage.children]) if (!el.dataset.key || !(L.items[el.dataset.key] || {}).on || !keys.some(([k]) => k === el.dataset.key)) el.remove();
+  let shown = 0;
+  for (const [k] of keys) {
+    const it = L.items[k];
+    if (!it || !it.on) continue;
+    shown++;
+    let el = stage.querySelector(`[data-key="${k}"]`);
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'item';
+      el.dataset.key = k;
+      el.innerHTML = `<iframe src="${editUrl(k)}" width="420" height="200"></iframe>`;
+      stage.appendChild(el);
+    }
+    if (!drag || drag.el !== el) place(el, it);
+  }
+  if (!shown) stage.insertAdjacentHTML('beforeend', '<div class="empty">Switch a widget on above, then drag it into place</div>');
+}
+$('layoutList').onclick = (e) => {
+  const key = e.target.dataset.key;
+  if (!key) return;
+  const items = cfg.layout.items, n = Object.values(items).filter((i) => i.on).length;
+  items[key] = items[key] ? { ...items[key], on: !items[key].on } : { on: true, x: 40 + n * 40, y: 40 + n * 40 };
+  save({ layout: cfg.layout });
+};
+$('copyCanvas').onclick = () => navigator.clipboard.writeText($('canvasUrl').textContent);
+const saveSize = () => { cfg.layout.width = Number($('cw').value); cfg.layout.height = Number($('ch').value); save({ layout: cfg.layout }); };
+$('cw').onchange = saveSize;
+$('ch').onchange = saveSize;
+$('stage').addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('.item');
+  if (!el) return;
+  const it = cfg.layout.items[el.dataset.key];
+  drag = { el, it, sx: e.clientX, sy: e.clientY, ox: it.x, oy: it.y };
+  el.classList.add('dragging');
+  el.setPointerCapture(e.pointerId);
+});
+// Where a widget's visible panel sits on the stream (the frame around it has a margin, and may be taller than the panel).
+function boxOf(el) {
+  const it = cfg.layout.items[el.dataset.key], f = el.firstChild;
+  let c = null;
+  try { c = f.contentWindow.cardBox && f.contentWindow.cardBox(); } catch { /* still loading */ }
+  if (!c) c = { l: 10, t: 10, r: f.width - 10, b: f.height - 10 };
+  return { ...c, x: it.x, y: it.y };
+}
+const SNAP_GAP = 10;   // space left between two widgets that snap side by side
+// Finds the nearest thing to line up with on one axis. lo/hi are the dragged panel's edges at position `pos`.
+function snapAxis(pos, lo, hi, others, canvas, reach) {
+  let best = null;
+  const tryIt = (mine, target) => { const d = target - (pos + mine); if (Math.abs(d) <= reach && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, line: target }; };
+  const mid = (lo + hi) / 2;
+  tryIt(lo, SNAP_GAP); tryIt(hi, canvas - SNAP_GAP); tryIt(mid, canvas / 2);   // a small margin from the stream edges, and its center
+  for (const [a, b] of others) {
+    tryIt(lo, a); tryIt(hi, b); tryIt(mid, (a + b) / 2);            // same edge, or centered on each other
+    tryIt(lo, b + SNAP_GAP); tryIt(hi, a - SNAP_GAP);                // side by side with a small gap
+    tryIt(lo, b); tryIt(hi, a);                                      // touching
+  }
+  return best;
+}
+function guide(id, on, css) {
+  let g = document.getElementById(id);
+  if (!on) { if (g) g.remove(); return; }
+  if (!g) { g = document.createElement('div'); g.id = id; g.className = 'guide'; $('stage').appendChild(g); }
+  Object.assign(g.style, css);
+}
+$('stage').addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const s = stageScale(), L = cfg.layout, f = drag.el.firstChild;
+  if (!drag.box) {
+    drag.box = boxOf(drag.el);
+    drag.others = [...$('stage').querySelectorAll('.item')].filter((el) => el !== drag.el).map(boxOf);
+  }
+  const b = drag.box, free = !e.altKey, reach = 7 / s;
+  let x = drag.ox + (e.clientX - drag.sx) / s, y = drag.oy + (e.clientY - drag.sy) / s;
+  const sx = free && snapAxis(x, b.l, b.r, drag.others.map((o) => [o.x + o.l, o.x + o.r]), L.width, reach);
+  const sy = free && snapAxis(y, b.t, b.b, drag.others.map((o) => [o.y + o.t, o.y + o.b]), L.height, reach);
+  // Lined up with something: sit exactly on it. Otherwise fall back to the 10 px grid.
+  x = sx ? x + sx.d : Math.round(x / 10) * 10;
+  y = sy ? y + sy.d : Math.round(y / 10) * 10;
+  drag.it.x = Math.round(Math.max(0, Math.min(L.width - b.r, x)));
+  drag.it.y = Math.round(Math.max(0, Math.min(L.height - b.b, y)));
+  guide('gx', !!sx, sx ? { left: sx.line * s + 'px', top: 0, width: '1px', height: '100%' } : {});
+  guide('gy', !!sy, sy ? { top: sy.line * s + 'px', left: 0, height: '1px', width: '100%' } : {});
+  place(drag.el, drag.it);
+});
+const endDrag = () => { if (!drag) return; drag.el.classList.remove('dragging'); drag = null; guide('gx', false); guide('gy', false); save({ layout: cfg.layout }); };
+$('stage').addEventListener('pointerup', endDrag);
+$('stage').addEventListener('pointercancel', endDrag);
+addEventListener('resize', () => cfg && showLayout());
+
+// ── 05 Ready-made widgets ──
+function hintFor(w) {
+  const names = { quantum: 'Quantum travel', session: 'This-stream stats', contract: 'Contract text', location: 'Location and quantum destination' };
+  if (!cfg.show[w]) return `Switched off: turn on “${names[w]}” in 02 to use it.`;
+  if (w === 'quantum') return 'On stream: appears while you spool up or quantum travel.';
+  if (w === 'contract') return 'On stream: appears while you track a contract.';
+  if (w === 'location') return `On stream: shows where you were ${cfg.locationDelaySec} seconds ago.`;
+  return 'On stream: always there, unless you limit it below.';
+}
+function showFixed() {
+  for (const el of document.querySelectorAll('.pv')) {
+    const w = el.dataset.w;
+    el.querySelector('.hint').textContent = hintFor(w);
+    el.querySelector('.hint').classList.toggle('off', !cfg.show[w]);
+    el.querySelector('.rule').innerHTML = ctxChips(cfg.fixedShowIn[w] || [], `data-w="${w}"`);
+  }
+}
+for (const [w, name, size] of FIXED) {
+  const url = `${BASE}overlay.html?w=${w}`;
+  const tr = $('urls').insertRow();
+  tr.innerHTML = `<td>${name}</td><td><code>${url}</code></td><td>${size}</td><td><button>Copy</button></td>`;
+  tr.querySelector('button').onclick = () => navigator.clipboard.writeText(url);
+  $('preview').insertAdjacentHTML('beforeend', `<div class="pv glass" data-w="${w}"><b>${name} · example</b><iframe src="${url}&sample=1" title="${name}"></iframe><span class="hint"></span><span class="lbl">Show while (none lit = always)</span><div class="rule"></div></div>`);
+}
+$('preview').onclick = (e) => {
+  const el = e.target.closest('[data-ctx]');
+  if (el) save({ fixedShowIn: { [el.dataset.w]: toggled(cfg.fixedShowIn[el.dataset.w] || [], el.dataset.ctx) } });
+};
+
+// ── Keeping widgets lined up when one changes size ──
+// Changing a widget's layout, items, size or the look can make it wider or taller. It then keeps hold of what it was
+// lined up with (a stream edge, a neighbor, a shared center line), and neighbors that sat against it move with it.
+// Only a change made on this page does this: a widget that changes size because of what the game sends stays put.
+const defSeen = {}, changedAt = {};
+function noteChanges(c) {
+  const look = JSON.stringify(c.style), now = Date.now();
+  const defs = Object.fromEntries([...c.panels.map((p) => ['panel:' + p.id, JSON.stringify(p) + look]), ...FIXED.map(([w]) => [w, look])]);
+  for (const [k, d] of Object.entries(defs)) { if (defSeen[k] !== undefined && defSeen[k] !== d) changedAt[k] = now; defSeen[k] = d; }
+}
+// The panel inside a frame of this size (frames have a 10 px margin, and fullSize adds 2).
+const panelAt = (it, w, h) => ({ l: it.x + 10, r: it.x + w - 12, t: it.y + 10, b: it.y + h - 12 });
+function keepAligned(key, oldW, oldH, newW, newH) {
+  const L = cfg.layout, it = L.items[key], near = (a, b) => Math.abs(a - b) <= 3;
+  const others = [...$('stage').querySelectorAll('.item')].filter((el) => el.dataset.key !== key && el.firstChild._sized && L.items[el.dataset.key])
+    .map((el) => ({ it: L.items[el.dataset.key], w: Number(el.firstChild.width), h: Number(el.firstChild.height) }));
+  const axes = [{ p: 'x', lo: 'l', hi: 'r', a: 't', z: 'b', size: L.width, grow: newW - oldW }, { p: 'y', lo: 't', hi: 'b', a: 'l', z: 'r', size: L.height, grow: newH - oldH }];
+  for (const { p, lo, hi, a, z, size, grow } of axes) {
+    if (!grow) continue;
+    const me = panelAt(it, oldW, oldH), boxes = others.map((o) => ({ o, b: panelAt(o.it, o.w, o.h), moved: false }));
+    const beside = (b1, b2) => b1[a] < b2[z] && b2[a] < b1[z];          // overlapping on the other axis, so really next to each other
+    const mid = (b) => (b[lo] + b[hi]) / 2;
+    const loEdge = near(me[lo], SNAP_GAP) || near(me[lo], 0), hiEdge = near(me[hi], size - SNAP_GAP) || near(me[hi], size);
+    const loNext = boxes.some(({ b }) => near(me[lo], b[hi] + SNAP_GAP) || near(me[lo], b[hi]) || near(me[lo], b[lo]));
+    const hiNext = boxes.some(({ b }) => near(me[hi], b[lo] - SNAP_GAP) || near(me[hi], b[lo]) || near(me[hi], b[hi]));
+    const midHeld = near(mid(me), size / 2) || boxes.some(({ b }) => near(mid(me), mid(b)));
+    // A stream edge holds hardest, then a neighbor, then a shared center line. Held on the left (or top): grow away
+    // from it, as before. Held on the right (or bottom): grow the other way. Centered: stay centered.
+    const shift = loEdge ? 0 : hiEdge ? -grow : loNext ? 0 : hiNext ? -grow : midHeld ? -grow / 2 : 0;
+    // A neighbor sitting against an edge that moved goes with it, and so does whatever sits against that neighbor.
+    const carry = (from, side, d) => {
+      if (!d) return;
+      for (const x of boxes) {
+        if (x.moved || !beside(from, x.b)) continue;
+        if (side === hi ? near(x.b[lo], from[hi] + SNAP_GAP) || near(x.b[lo], from[hi]) : near(x.b[hi], from[lo] - SNAP_GAP) || near(x.b[hi], from[lo])) {
+          x.moved = true;
+          carry(x.b, side, d);
+          x.o.it[p] = Math.round(Math.max(0, Math.min(size - (p === 'x' ? x.o.w : x.o.h) + 12, x.o.it[p] + d)));
+        }
+      }
+    };
+    carry(me, hi, shift + grow);
+    carry(me, lo, shift);
+    it[p] = Math.round(Math.max(0, Math.min(size - (p === 'x' ? newW : newH) + 12, it[p] + shift)));
+  }
+}
+
+// Each preview reports how big its widget is. The builder shows it; the stage uses it for the drag boxes.
+setInterval(() => {
+  const sizeOf = (frame) => { try { return frame.contentWindow.fullSize && frame.contentWindow.fullSize(); } catch { return null; } };
+  let realigned = false;
+  for (const card of $('panels').children) {
+    const size = sizeOf(card.querySelector('iframe')), out = card.querySelector('.size');
+    if (size && out) out.textContent = `${size.w} × ${size.h}`;
+    // A widget wider than the preview column gets the full width of the card, so nothing is cut off.
+    const def = cfg.panels.find((p) => p.id === card.dataset.id), frame = card.querySelector('iframe');
+    if (size && def && frame) {
+      card._tooWide = def.layout !== 'strip' && size.w > card.clientWidth - 538;   // what the preview column has: the card less its padding, the controls and the gap
+      card.classList.toggle('wide', def.layout === 'strip' || card._tooWide);
+      frame.style.height = card._tooWide ? size.h + 16 + 'px' : '';
+    }
+  }
+  for (const el of $('stage').querySelectorAll('.item')) {
+    const f = el.firstChild, size = sizeOf(f);
+    if (size && (f.width != size.w || f.height != size.h)) {
+      const key = el.dataset.key, mine = f._sized && !drag && Date.now() - (changedAt[key] || 0) < 5000;
+      if (mine) { keepAligned(key, Number(f.width), Number(f.height), size.w, size.h); realigned = true; }
+      f.width = size.w; f.height = size.h; f._sized = true;
+      if (!drag) place(el, cfg.layout.items[key]);
+    }
+  }
+  if (realigned) { for (const el of $('stage').querySelectorAll('.item')) place(el, cfg.layout.items[el.dataset.key]); save({ layout: cfg.layout }); }
+}, 700);
+
+api('/api/fields').then((f) => { fields = f; byId = Object.fromEntries(f.map((x) => [x.id, x])); return api('/api/config'); }).then(show);
+const poll = () => api('/api/state').then((s) => {
+  const [text, cls] = STATUS[s.status] || [s.status, ''];
+  $('status').textContent = text;
+  $('status').className = 'pill ' + cls;
+}).catch(() => { $('status').textContent = 'App not running'; $('status').className = 'pill bad'; });
+poll();
+setInterval(poll, 1000);
+</script>
+</body>
+</html>
