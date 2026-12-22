@@ -200,6 +200,7 @@ const toggled = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) 
 
 function show(c) {
   cfg = c;
+  noteChanges(c);
   $('addr').value = c.game.addr;
   $('pass').placeholder = c.mock ? 'demo mode: not needed' : c.game.hasPassphrase ? 'saved · paste to replace' : 'paste here';
   $('delay').value = c.locationDelaySec;
@@ -449,17 +450,71 @@ $('preview').onclick = (e) => {
   if (el) save({ fixedShowIn: { [el.dataset.w]: toggled(cfg.fixedShowIn[el.dataset.w] || [], el.dataset.ctx) } });
 };
 
+// ── Keeping widgets lined up when one changes size ──
+// Changing a widget's layout, items, size or the look can make it wider or taller. It then keeps hold of what it was
+// lined up with (a stream edge, a neighbour, a shared centre line), and neighbours that sat against it move with it.
+// Only a change made on this page does this: a widget that changes size because of what the game sends stays put.
+const defSeen = {}, changedAt = {};
+function noteChanges(c) {
+  const look = JSON.stringify(c.style), now = Date.now();
+  const defs = Object.fromEntries([...c.panels.map((p) => ['panel:' + p.id, JSON.stringify(p) + look]), ...FIXED.map(([w]) => [w, look])]);
+  for (const [k, d] of Object.entries(defs)) { if (defSeen[k] !== undefined && defSeen[k] !== d) changedAt[k] = now; defSeen[k] = d; }
+}
+// The panel inside a frame of this size (frames have a 10 px margin, and fullSize adds 2).
+const panelAt = (it, w, h) => ({ l: it.x + 10, r: it.x + w - 12, t: it.y + 10, b: it.y + h - 12 });
+function keepAligned(key, oldW, oldH, newW, newH) {
+  const L = cfg.layout, it = L.items[key], near = (a, b) => Math.abs(a - b) <= 3;
+  const others = [...$('stage').querySelectorAll('.item')].filter((el) => el.dataset.key !== key && el.firstChild._sized && L.items[el.dataset.key])
+    .map((el) => ({ it: L.items[el.dataset.key], w: Number(el.firstChild.width), h: Number(el.firstChild.height) }));
+  const axes = [{ p: 'x', lo: 'l', hi: 'r', a: 't', z: 'b', size: L.width, grow: newW - oldW }, { p: 'y', lo: 't', hi: 'b', a: 'l', z: 'r', size: L.height, grow: newH - oldH }];
+  for (const { p, lo, hi, a, z, size, grow } of axes) {
+    if (!grow) continue;
+    const me = panelAt(it, oldW, oldH), boxes = others.map((o) => ({ o, b: panelAt(o.it, o.w, o.h), moved: false }));
+    const beside = (b1, b2) => b1[a] < b2[z] && b2[a] < b1[z];          // overlapping on the other axis, so really next to each other
+    const mid = (b) => (b[lo] + b[hi]) / 2;
+    const loEdge = near(me[lo], SNAP_GAP) || near(me[lo], 0), hiEdge = near(me[hi], size - SNAP_GAP) || near(me[hi], size);
+    const loNext = boxes.some(({ b }) => near(me[lo], b[hi] + SNAP_GAP) || near(me[lo], b[hi]) || near(me[lo], b[lo]));
+    const hiNext = boxes.some(({ b }) => near(me[hi], b[lo] - SNAP_GAP) || near(me[hi], b[lo]) || near(me[hi], b[hi]));
+    const midHeld = near(mid(me), size / 2) || boxes.some(({ b }) => near(mid(me), mid(b)));
+    // A stream edge holds hardest, then a neighbour, then a shared centre line. Held on the left (or top): grow away
+    // from it, as before. Held on the right (or bottom): grow the other way. Centred: stay centred.
+    const shift = loEdge ? 0 : hiEdge ? -grow : loNext ? 0 : hiNext ? -grow : midHeld ? -grow / 2 : 0;
+    // A neighbour sitting against an edge that moved goes with it, and so does whatever sits against that neighbour.
+    const carry = (from, side, d) => {
+      if (!d) return;
+      for (const x of boxes) {
+        if (x.moved || !beside(from, x.b)) continue;
+        if (side === hi ? near(x.b[lo], from[hi] + SNAP_GAP) || near(x.b[lo], from[hi]) : near(x.b[hi], from[lo] - SNAP_GAP) || near(x.b[hi], from[lo])) {
+          x.moved = true;
+          carry(x.b, side, d);
+          x.o.it[p] = Math.round(Math.max(0, Math.min(size - (p === 'x' ? x.o.w : x.o.h) + 12, x.o.it[p] + d)));
+        }
+      }
+    };
+    carry(me, hi, shift + grow);
+    carry(me, lo, shift);
+    it[p] = Math.round(Math.max(0, Math.min(size - (p === 'x' ? newW : newH) + 12, it[p] + shift)));
+  }
+}
+
 // Each preview reports how big its widget is. The builder shows it; the stage uses it for the drag boxes.
 setInterval(() => {
   const sizeOf = (frame) => { try { return frame.contentWindow.fullSize && frame.contentWindow.fullSize(); } catch { return null; } };
+  let realigned = false;
   for (const card of $('panels').children) {
     const size = sizeOf(card.querySelector('iframe')), out = card.querySelector('.size');
     if (size && out) out.textContent = `${size.w} × ${size.h}`;
   }
   for (const el of $('stage').querySelectorAll('.item')) {
     const f = el.firstChild, size = sizeOf(f);
-    if (size && (f.width != size.w || f.height != size.h)) { f.width = size.w; f.height = size.h; if (!drag) place(el, cfg.layout.items[el.dataset.key]); }
+    if (size && (f.width != size.w || f.height != size.h)) {
+      const key = el.dataset.key, mine = f._sized && !drag && Date.now() - (changedAt[key] || 0) < 5000;
+      if (mine) { keepAligned(key, Number(f.width), Number(f.height), size.w, size.h); realigned = true; }
+      f.width = size.w; f.height = size.h; f._sized = true;
+      if (!drag) place(el, cfg.layout.items[key]);
+    }
   }
+  if (realigned) { for (const el of $('stage').querySelectorAll('.item')) place(el, cfg.layout.items[el.dataset.key]); save({ layout: cfg.layout }); }
 }, 700);
 
 api('/api/fields').then((f) => { fields = f; byId = Object.fromEntries(f.map((x) => [x.id, x])); return api('/api/config'); }).then(show);

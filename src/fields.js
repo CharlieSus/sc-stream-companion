@@ -72,7 +72,12 @@ const FIELDS = [
   // ── Ship (only while you control a vehicle) ──
   { id: 'ship_name', label: 'Ship', group: 'Ship', gate: 'ship', kind: 'value', get: (c) => c.veh && val(c.veh.name || c.veh.class_name) },
   { id: 'hull', label: 'Hull', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => (c.veh && has(c.veh, 'health') ? bar(c.veh.health) : null) },
-  { id: 'shields', label: 'Shields', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => c.veh && c.veh.shields && bar(c.veh.shields.level) },
+  { id: 'shields', label: 'Shields', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => {
+    if (!c.veh || !c.veh.shields) return null;
+    // In navigation mode the shields are down on purpose. `nav` tells the widget so: it is not damage.
+    const nav = !!c.veh.master_mode && c.veh.master_mode.mode === 'VEHICLE_MASTER_MODE_NAVIGATION';
+    return nav ? { ...bar(c.veh.shields.level), nav: true } : bar(c.veh.shields.level);
+  } },
   { id: 'shield_faces', label: 'Shield faces', group: 'Ship', gate: 'ship', kind: 'faces', get: (c) => (c.veh && c.veh.shields && c.veh.shields.faces.length > 1 ? { t: '', faces: c.veh.shields.faces.map((f) => ({ r: clamp(f), lv: low(f) })), hull: has(c.veh, 'health') ? { r: clamp(c.veh.health), lv: low(c.veh.health) } : null, veh: c.veh.type === 'VEHICLE_TYPE_GROUND' ? 'ground' : 'ship' } : null) },
   { id: 'h2', label: 'Hydrogen', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => c.ins && bar(c.ins.hydrogen_fuel) },
   { id: 'qfuel', label: 'Quantum', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => (c.ins && has(c.ins, 'quantum_fuel') ? bar(c.ins.quantum_fuel) : null) },
