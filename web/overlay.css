@@ -144,6 +144,7 @@ html[data-from="bottom"] .card.idle { transform: translateY(16px) scale(0.97); }
 .wrow { display: grid; grid-template-columns: 1fr 44px 44px; gap: 5px; align-items: center; margin: 5px 0; font-size: 13px; }
 .wrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wrow.out .nm { color: var(--dim); }
+.wrow.empty { opacity: 0.35; }
 .stats + .lamps, .stats + .rack, .dials + .stats, .dials + .hr, .dials + .ann, .dials + .row, .dials + .lamps, .dials + .rack { margin-top: 10px; }
 
 /* Strip layout: one thin row for the top or bottom of the screen. */

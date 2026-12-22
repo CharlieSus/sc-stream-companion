@@ -138,6 +138,9 @@
   <h3>On stream</h3>
   <div class="chips" id="layoutList"></div>
   <div id="stage" class="glass"></div>
+  <h3>Back up or share this setup</h3>
+  <div class="urlrow"><button id="exportSetup">Save setup to a file</button><button id="importSetup">Load setup from a file</button><input type="file" id="importFile" accept=".json,application/json" hidden>
+    <small id="setupNote">Your widgets, their places and your look. Never your passphrase, and never the switches for what viewers may see.</small></div>
 </section>
 
 <section>
@@ -239,6 +242,33 @@ $('restart').onclick = async () => {
   }
   $('restart').textContent = 'Did not come back';
 };
+// Save or load the setup as a file: widgets, layout and look only. The game link and the privacy switches stay on this PC.
+const SETUP_KEYS = ['accent', 'style', 'panels', 'layout', 'fixedShowIn'];
+$('exportSetup').onclick = () => {
+  const data = { app: 'sc-stream-companion', setup: 1 };
+  for (const k of SETUP_KEYS) data[k] = cfg[k];
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = 'sc-stream-companion-setup.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('importSetup').onclick = () => $('importFile').click();
+$('importFile').onchange = async () => {
+  const file = $('importFile').files[0], note = $('setupNote');
+  $('importFile').value = '';
+  if (!file) return;
+  try {
+    if (file.size > 90000) throw new Error('too big');
+    const data = JSON.parse(await file.text());
+    if (!data || data.app !== 'sc-stream-companion' || !Array.isArray(data.panels)) throw new Error('not a setup file');
+    if (!confirm('Replace your widgets, their places and your look with the ones in this file?')) return;
+    const patch = {};
+    for (const k of SETUP_KEYS) if (data[k] !== undefined) patch[k] = data[k];
+    await save(patch);
+    location.reload();
+  } catch { note.textContent = 'That file is not a setup saved from this page.'; }
+};
 $('quit').onclick = () => api('/api/quit', {}).then(() => { document.body.innerHTML = '<div class="wrap"><p class="lede">SC Stream Companion has stopped. Your overlays are off. Run the start file again to bring it back.</p></div>'; });
 
 // ── 03 Widget builder ──
@@ -284,7 +314,7 @@ function showPanels() {
       card.innerHTML = `<div class="ctl"></div><iframe class="glass" src="${urlFor(p)}&edit=1" title="Preview"></iframe>`;
       host.appendChild(card);
     }
-    card.classList.toggle('wide', p.layout === 'strip');
+    card.classList.toggle('wide', p.layout === 'strip' || !!card._tooWide);
     // Leave the controls alone while someone is typing in them.
     if (!card.contains(document.activeElement) || document.activeElement.type !== 'text') card.querySelector('.ctl').innerHTML = controls(p);
   });
@@ -517,6 +547,13 @@ setInterval(() => {
   for (const card of $('panels').children) {
     const size = sizeOf(card.querySelector('iframe')), out = card.querySelector('.size');
     if (size && out) out.textContent = `${size.w} × ${size.h}`;
+    // A widget wider than the preview column gets the full width of the card, so nothing is cut off.
+    const def = cfg.panels.find((p) => p.id === card.dataset.id), frame = card.querySelector('iframe');
+    if (size && def && frame) {
+      card._tooWide = def.layout !== 'strip' && size.w > card.clientWidth - 538;   // what the preview column has: the card less its padding, the controls and the gap
+      card.classList.toggle('wide', def.layout === 'strip' || card._tooWide);
+      frame.style.height = card._tooWide ? size.h + 16 + 'px' : '';
+    }
   }
   for (const el of $('stage').querySelectorAll('.item')) {
     const f = el.firstChild, size = sizeOf(f);

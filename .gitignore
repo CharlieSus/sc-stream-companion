@@ -3,8 +3,7 @@ node_modules/
 config.json
 config.mock.json
 session.json
-# Development only: demo mode, tests, showcase page and post material
-src/mock-game.js
+# Development only: tests, showcase page and post material
 test/
 web/showcase.html
 post/

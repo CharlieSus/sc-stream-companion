@@ -169,6 +169,7 @@ function ghost(u, r) {
   u._r = r;
 }
 
+const RACK_ROWS = 4;
 const GHOSTED = ['health', 'hull', 'shields'];
 const UPDATE = {
   bar(el, d) {
@@ -218,7 +219,18 @@ const UPDATE = {
   lamps(el, d) { [...el.children].forEach((lamp, i) => { lamp.className = 'lamp ' + (d.s[i] || ''); }); },
   weapons(el, d) {
     // A weapon outside the current preset has its name dimmed. RDY is outlined while a weapon has power but cannot fire.
-    setHtml(el, d.list.map((w) => `<div class="wrow${w.in ? '' : ' out'}"><span class="nm">${esc(w.n)}</span><span class="lamp ${w.p ? 'on' : ''}">PWR</span><span class="lamp ${w.r ? 'on' : w.p ? 'en' : ''}">RDY</span></div>`).join(''));
+    // Always RACK_ROWS rows, so the widget keeps one size on every ship: weapons of the same name share a row
+    // ("×2"; a lamp is outlined while only some of them are lit), spare rows stay dim, and the last row counts any left over.
+    const groups = [];
+    for (const w of d.list) {
+      const g = groups.find((x) => x.n === w.n);
+      if (g) { g.count++; g.p += w.p ? 1 : 0; g.r += w.r ? 1 : 0; g.in = g.in || w.in; } else groups.push({ n: w.n, count: 1, p: w.p ? 1 : 0, r: w.r ? 1 : 0, in: w.in });
+    }
+    const shown = groups.length > RACK_ROWS ? groups.slice(0, RACK_ROWS - 1) : groups;
+    const rows = shown.map((g) => `<div class="wrow${g.in ? '' : ' out'}"><span class="nm">${esc(g.n)}${g.count > 1 ? ' ×' + g.count : ''}</span><span class="lamp ${g.p === g.count ? 'on' : g.p ? 'en' : ''}">PWR</span><span class="lamp ${g.r === g.count ? 'on' : g.p ? 'en' : ''}">RDY</span></div>`);
+    if (groups.length > RACK_ROWS) rows.push(`<div class="wrow out"><span class="nm">+${groups.slice(RACK_ROWS - 1).reduce((n, g) => n + g.count, 0)} more</span><span></span><span></span></div>`);
+    while (rows.length < RACK_ROWS) rows.push('<div class="wrow empty"><span class="nm">&nbsp;</span><span class="lamp">PWR</span><span class="lamp">RDY</span></div>');
+    setHtml(el, rows.join(''));
   },
 };
 
@@ -263,6 +275,9 @@ function shieldPlus(el, d) {
   hull.textContent = d.hull ? Math.round(d.hull.r * 100) + '%' : '';
   hull.setAttribute('class', 'hullnum ' + hullLv);
   const arcs = el.querySelectorAll('.arc'), flashes = el.querySelectorAll('.flash'), nums = el.querySelectorAll('.face');
+  // Moving shield power from one side to another lowers a side without a hit: the total stays the same, so no flash.
+  const total = d.faces.reduce((n, f) => n + f.r, 0), lost = el._total !== undefined && total < el._total - 0.005;
+  el._total = total;
   d.faces.forEach((f, i) => {
     const up = f.r > 0.005;
     arcs[i].setAttribute('class', 'arc ' + lv(f.lv));
@@ -270,7 +285,7 @@ function shieldPlus(el, d) {
     nums[i].textContent = Math.round(f.r * 100);
     nums[i].setAttribute('class', 'face ' + (up || d.nav ? lv(f.lv) : 'lv-crit'));
     // A side that just lost strength was hit: flash it (at most a couple of times a second under steady fire).
-    if (!d.nav && el._was[i] !== undefined && f.r < el._was[i] - 0.01 && now - (el._flashed[i] || 0) > 400) {
+    if (!d.nav && lost && el._was[i] !== undefined && f.r < el._was[i] - 0.01 && now - (el._flashed[i] || 0) > 400) {
       el._flashed[i] = now;
       flashes[i].setAttribute('class', 'flash');
       flashes[i].getBoundingClientRect();
