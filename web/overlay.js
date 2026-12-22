@@ -169,6 +169,7 @@ function ghost(u, r) {
   u._r = r;
 }
 
+const GHOSTED = ['health', 'hull', 'shields'];
 const UPDATE = {
   bar(el, d) {
     const i = el.querySelector('i'), v = el.querySelector('.val'), u = el.querySelector('u');
@@ -176,7 +177,10 @@ const UPDATE = {
     i.className = lv(d.lv);
     v.textContent = d.t;
     v.className = 'val ' + lv(d.lv);
-    if (u && look.ghost) ghost(u, d.r);
+    // Only where a drop means damage: not fuel burning off, and not shields lowered for navigation mode.
+    if (u && look.ghost && GHOSTED.includes(el.dataset.f)) {
+      if (d.nav) { u.style.transition = 'none'; u.style.width = d.r * 100 + '%'; u._r = d.r; } else ghost(u, d.r);
+    }
   },
   value(el, d) { const v = el.querySelector('.val'); v.textContent = d.t; v.className = 'val ' + lv(d.lv); },
   tile(el, d) { const v = el.querySelector('span'); v.textContent = d.t; v.className = lv(d.lv); },
@@ -200,7 +204,7 @@ const UPDATE = {
     const map = el.classList.contains('shieldmap');
     if (map && look.shieldPlus && (d.faces.length === 4 || d.faces.length === 2)) return shieldPlus(el, d);
     el._plus = null;
-    if (map && (d.faces.length === 4 || d.faces.length === 2)) { el.innerHTML = shieldMap(d.faces); return; }
+    if (map && (d.faces.length === 4 || d.faces.length === 2)) { el.innerHTML = shieldMap(d.faces, d.nav); return; }
     if (map) el.innerHTML = '<span class="faces"></span>';
     el.querySelector('.faces').innerHTML = d.faces.map((f) => `<span class="bar"><i class="${lv(f.lv)}" style="width:${f.r * 100}%"></i></span>`).join('');
   },
@@ -224,12 +228,12 @@ const SHIELD_ARCS = [
   ['M68 32 Q100 8 132 32', 100, 11, 'middle'], ['M68 88 Q100 112 132 88', 100, 117, 'middle'],
   ['M56 40 Q36 60 56 80', 38, 64, 'end'], ['M144 40 Q164 60 144 80', 162, 64, 'start'],
 ];
-function shieldMap(faces) {
+function shieldMap(faces, nav) {   // nav: shields lowered for navigation mode, so a side at 0 is not marked as lost
   const arcs = faces.map((f, i) => {
     const [path, tx, ty, anchor] = SHIELD_ARCS[i];
     const cls = f.lv ? 'lv-' + f.lv : '';
     return `<path class="track" d="${path}"/>` + (f.r > 0.005 ? `<path class="arc ${cls}" d="${path}" style="opacity:${(0.25 + 0.75 * f.r).toFixed(2)}"/>` : '') +
-      `<text class="${f.r > 0.005 ? cls : 'lv-crit'}" x="${tx}" y="${ty}" text-anchor="${anchor}">${Math.round(f.r * 100)}</text>`;
+      `<text class="${f.r > 0.005 || nav ? cls : 'lv-crit'}" x="${tx}" y="${ty}" text-anchor="${anchor}">${Math.round(f.r * 100)}</text>`;
   }).join('');
   return `<svg viewBox="0 0 200 120" width="200" height="120"><polygon class="hullshape" points="100,38 106,54 120,70 108,70 104,80 96,80 92,70 80,70 94,54"/>${arcs}</svg>`;
 }
@@ -264,9 +268,9 @@ function shieldPlus(el, d) {
     arcs[i].setAttribute('class', 'arc ' + lv(f.lv));
     arcs[i].style.opacity = up ? (0.25 + 0.75 * f.r).toFixed(2) : 0;
     nums[i].textContent = Math.round(f.r * 100);
-    nums[i].setAttribute('class', 'face ' + (up ? lv(f.lv) : 'lv-crit'));
+    nums[i].setAttribute('class', 'face ' + (up || d.nav ? lv(f.lv) : 'lv-crit'));
     // A side that just lost strength was hit: flash it (at most a couple of times a second under steady fire).
-    if (el._was[i] !== undefined && f.r < el._was[i] - 0.01 && now - (el._flashed[i] || 0) > 400) {
+    if (!d.nav && el._was[i] !== undefined && f.r < el._was[i] - 0.01 && now - (el._flashed[i] || 0) > 400) {
       el._flashed[i] = now;
       flashes[i].setAttribute('class', 'flash');
       flashes[i].getBoundingClientRect();

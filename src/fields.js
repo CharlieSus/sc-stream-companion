@@ -15,6 +15,7 @@ const bar = (r, lv) => (r == null || Number.isNaN(r) ? null : { r: clamp(r), t: 
 const val = (t, lv = '') => (t == null || t === '' ? null : { t: String(t), lv });
 const num = (x, digits, unit) => (x == null ? null : val(x.toFixed(digits) + (unit ? ' ' + unit : '')));
 const yesNo = (b, badWhen) => (b == null ? null : val(b ? 'YES' : 'NO', b === badWhen ? 'warn' : ''));
+const navMode = (c) => !!c.veh && !!c.veh.master_mode && c.veh.master_mode.mode === 'VEHICLE_MASTER_MODE_NAVIGATION';
 const UNSPEC = (s) => (s === 'UNSPECIFIED' || s === '' ? null : s);
 
 function distance(m) {
@@ -74,12 +75,11 @@ const FIELDS = [
   { id: 'hull', label: 'Hull', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => (c.veh && has(c.veh, 'health') ? bar(c.veh.health) : null) },
   { id: 'shields', label: 'Shields', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => {
     if (!c.veh || !c.veh.shields) return null;
-    // In navigation mode the shields are down on purpose. `nav` tells the widget so: it is not damage.
-    const nav = !!c.veh.master_mode && c.veh.master_mode.mode === 'VEHICLE_MASTER_MODE_NAVIGATION';
-    return nav ? { ...bar(c.veh.shields.level), nav: true } : bar(c.veh.shields.level);
+    // In navigation mode the shields are down on purpose: no warning colour, and `nav` tells the widget it is not damage.
+    return navMode(c) ? { ...bar(c.veh.shields.level, ''), nav: true } : bar(c.veh.shields.level);
   } },
-  { id: 'shield_faces', label: 'Shield faces', group: 'Ship', gate: 'ship', kind: 'faces', get: (c) => (c.veh && c.veh.shields && c.veh.shields.faces.length > 1 ? { t: '', faces: c.veh.shields.faces.map((f) => ({ r: clamp(f), lv: low(f) })), hull: has(c.veh, 'health') ? { r: clamp(c.veh.health), lv: low(c.veh.health) } : null, veh: c.veh.type === 'VEHICLE_TYPE_GROUND' ? 'ground' : 'ship' } : null) },
-  { id: 'h2', label: 'Hydrogen', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => c.ins && bar(c.ins.hydrogen_fuel) },
+  { id: 'shield_faces', label: 'Shield faces', group: 'Ship', gate: 'ship', kind: 'faces', get: (c) => (c.veh && c.veh.shields && c.veh.shields.faces.length > 1 ? { t: '', faces: c.veh.shields.faces.map((f) => ({ r: clamp(f), lv: navMode(c) ? '' : low(f) })), ...(navMode(c) ? { nav: true } : {}), hull: has(c.veh, 'health') ? { r: clamp(c.veh.health), lv: low(c.veh.health) } : null, veh: c.veh.type === 'VEHICLE_TYPE_GROUND' ? 'ground' : 'ship' } : null) },
+  { id: 'h2', label: 'Hydrogen', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => (c.ins && !(c.veh.type === 'VEHICLE_TYPE_GROUND' && !c.ins.hydrogen_fuel) ? bar(c.ins.hydrogen_fuel) : null) },   // a ground vehicle has no hydrogen tank: not an empty one
   { id: 'qfuel', label: 'Quantum', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => (c.ins && has(c.ins, 'quantum_fuel') ? bar(c.ins.quantum_fuel) : null) },
   { id: 'boost', label: 'Boost', group: 'Ship', gate: 'ship', kind: 'bar', get: (c) => c.ins && c.ins.boost && bar(c.ins.boost.reserves, c.ins.boost.critical ? 'crit' : '') },
   { id: 'speed', label: 'Speed', group: 'Ship', gate: 'ship', kind: 'value', dial: true, get: (c) => c.ins && { ...val(Math.round(c.ins.speed) + ' m/s'), d: clamp(c.ins.speed / (c.speedScale || 250)) } },
