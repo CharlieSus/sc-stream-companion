@@ -89,6 +89,7 @@
   <span class="brand">SC Stream Companion<small>UNOFFICIAL</small></span>
   <span class="pill" id="status">…</span>
   <span class="spacer"></span>
+  <button id="restart" title="Stops the app and starts it again. Your settings and this stream's stats are kept.">Restart the app</button>
   <button class="danger" id="quit" title="Stops the app and its overlays">Stop the app</button>
 </div></header>
 
@@ -226,6 +227,18 @@ $('corners').onchange = () => save({ style: { corners: $('corners').value } });
 $('extras').onchange = (e) => save({ style: { [e.target.dataset.k]: e.target.checked } });
 $('saveGame').onclick = () => save({ game: { addr: $('addr').value, passphrase: $('pass').value } }).then(() => { $('pass').value = ''; });
 $('reset').onclick = () => api('/api/session/reset', {});
+// Restart: ask the app to restart, wait until it answers again, then load the page afresh.
+$('restart').onclick = async () => {
+  $('restart').disabled = true;
+  $('restart').textContent = 'Restarting…';
+  await api('/api/restart', {}).catch(() => {});
+  await new Promise((r) => setTimeout(r, 1200));
+  for (let i = 0; i < 40; i++) {
+    if (await fetch('/api/state').then((r) => r.ok, () => false)) return location.reload();
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  $('restart').textContent = 'Did not come back';
+};
 $('quit').onclick = () => api('/api/quit', {}).then(() => { document.body.innerHTML = '<div class="wrap"><p class="lede">SC Stream Companion has stopped. Your overlays are off. Run the start file again to bring it back.</p></div>'; });
 
 // ── 03 Widget builder ──

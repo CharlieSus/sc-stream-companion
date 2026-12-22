@@ -125,6 +125,7 @@ const server = http.createServer((req, res) => {
       try {
         if (url.pathname === '/api/config') return json(200, applyConfig(JSON.parse(body || '{}')));
         if (url.pathname === '/api/session/reset') { tracker.resetSession(); saveSession(true); push(true); return json(200, { ok: true }); }
+        if (url.pathname === '/api/restart') { json(200, { ok: true }); return void setTimeout(restart, 200); }
         if (url.pathname === '/api/quit') { json(200, { ok: true }); saveSession(true); console.log('Stopped from the setup page.'); return void setTimeout(() => process.exit(0), 200); }
         json(404, { error: 'not found' });
       } catch (e) { json(400, { error: String(e.message) }); }
@@ -194,14 +195,35 @@ function push(force) {
 
 telemetry.on('frame', (f) => { lastFrame = f; push(false); });
 telemetry.on('status', (s) => { if (s !== 'connected') lastFrame = null; console.log(`[game] ${s}`); push(true); });
-setInterval(() => push(false), 1000); // keeps the location delay, stream clock and offline state moving without frames
-setInterval(() => saveSession(false), 10000);
+const timers = [setInterval(() => push(false), 1000), // keeps the location delay, stream clock and offline state moving without frames
+  setInterval(() => saveSession(false), 10000)];
+
+// Restart from the setup page: this copy lets go of everything (port, game link, timers), then starts a fresh
+// copy in the same window and only waits for it. Closing the window, or "Stop the app", still ends both.
+let mockServer = null, restarting = false;
+function restart() {
+  if (restarting) return;
+  restarting = true;
+  console.log('Restarting from the setup page.');
+  saveSession(true);
+  timers.forEach(clearInterval);
+  telemetry.stop();
+  if (mockServer) mockServer.forceShutdown();
+  for (const ws of wss.clients) ws.terminate();
+  server.close(() => {
+    const args = process.argv.slice(1).filter((a) => a !== '--open');   // the page is already open
+    const child = require('child_process').spawn(process.execPath, args, { stdio: 'inherit' });
+    child.on('exit', (code) => process.exit(code || 0));
+    child.on('error', (err) => { console.error('Could not restart: ' + err.message); process.exit(1); });
+  });
+  server.closeAllConnections();
+}
 
 (async () => {
   if (MOCK) {
     let mockGame;
     try { mockGame = require('./mock-game'); } catch { console.error('Demo mode is not part of this download.'); process.exit(1); }
-    await mockGame.startMockGame(MOCK_PORT, 'mock');
+    mockServer = await mockGame.startMockGame(MOCK_PORT, 'mock');
     console.log(`[mock] fake game on 127.0.0.1:${MOCK_PORT}`);
     telemetry.start(`127.0.0.1:${MOCK_PORT}`, 'mock');
   } else {
