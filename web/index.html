@@ -162,18 +162,26 @@ const EXTRAS = [
   ['shieldPlus', 'Detailed shield diagram', 'hit flash, hull % in the middle, ground vehicle outline'],
   ['liveTrace', 'Heartbeat trace follows health', 'health colour, flat line while downed'],
 ];
-// The layout list is worded for what is in the widget: no "bars" without a bar, no "warning lights" without any.
-// A layout that would look the same as another for this widget is left out, unless it is the one in use.
+// Values that are words, not numbers. The layout list says "text" for these.
+const WORDS = ['intox', 'breathable', 'locomotion', 'seat', 'crew_role', 'operator_mode', 'ship_name', 'master_mode', 'gear', 'landed', 'weapon_preset',
+  'location', 'location_full', 'qt_dest', 'contract_title', 'contract_objective'];
+// The layout list is worded for what is in the widget: no "bars" without a bar, no "numbers" for a ship name, no
+// "warning lights" without any. A layout that would look the same as another for this widget is left out, unless it is the one in use.
 function layoutChoices(p) {
   const fs = p.items.map((id) => byId[id]).filter(Boolean);
   const bars = fs.some((f) => f.kind === 'bar'), lights = fs.some((f) => f.kind === 'ann');
-  const gauges = fs.some((f) => f.kind === 'bar' || f.dial), numbers = fs.some((f) => f.kind === 'value' && !f.dial);
-  const list = [['rows', bars ? 'Rows with bars' : 'Rows']];
-  if (lights) list.push(['side', (bars ? 'Rows with bars' : 'Rows') + ', warning lights on the right']);
+  const gauges = fs.filter((f) => f.kind === 'bar' || f.dial), plain = fs.filter((f) => f.kind === 'value' && !f.dial);
+  const big = (list) => { const w = list.filter((f) => WORDS.includes(f.id)).length; return !w ? 'big numbers' : w === list.length ? 'big text' : 'big numbers and text'; };
+  const cap = (t) => t[0].toUpperCase() + t.slice(1);
+  const rows = bars ? 'Rows with bars' : 'Rows';
+  const list = [['rows', rows]];
+  if (lights) list.push(['side', rows + ', warning lights on the right']);
   else if (p.layout === 'side') list.push(['side', 'Rows (no warning lights in this widget)']);
-  list.push(['tiles', 'Big numbers']);
-  if (gauges) list.push(['dials', numbers ? 'Dials and big numbers' : 'Dials']);
-  else if (p.layout === 'dials') list.push(['dials', 'Big numbers (nothing here has a dial)']);
+  // Big numbers: every bar and value becomes a large figure. With neither in the widget it is the same as rows.
+  if (gauges.length || plain.length) list.push(['tiles', cap(big([...gauges, ...plain]))]);
+  else if (p.layout === 'tiles') list.push(['tiles', 'Rows (nothing here to enlarge)']);
+  if (gauges.length) list.push(['dials', plain.length ? (big(plain).includes(' and ') ? 'Dials, ' : 'Dials and ') + big(plain) : 'Dials']);
+  else if (p.layout === 'dials') list.push(['dials', plain.length ? cap(big(plain)) + ' (nothing here has a dial)' : 'Rows (nothing here has a dial)']);
   list.push(['strip', 'Strip (one thin row)']);
   return list;
 }

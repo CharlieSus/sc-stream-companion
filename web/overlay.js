@@ -305,8 +305,10 @@ function renderPanel(s) {
     if (def.showWhen === 'warn') any = any && def.items.some((id) => f[id] && f[id].lv);
   }
   root.firstChild.classList.toggle('idle', !any);
-  // Critical pulse (a look extra): the frame turns red and pulses while anything in the widget is critical.
-  root.firstChild.classList.toggle('alarm', !!look.pulse && def.items.some((id) => f[id] && f[id].lv === 'crit'));
+  // Critical pulse (a look extra): the frame turns red and pulses while something in the widget is critical.
+  // Of the ship values only hull and shields count: low fuel or a spent boost is not an emergency.
+  const alarming = (id) => f[id] && f[id].lv === 'crit' && (!catalog[id] || catalog[id].group !== 'Ship' || id === 'hull' || id === 'shields');
+  root.firstChild.classList.toggle('alarm', !!look.pulse && def.items.some(alarming));
   setAccent(def.accent || mainAccent);
   const t = def.titleField && f[def.titleField] ? f[def.titleField].t : def.title;
   document.getElementById('ptitle').textContent = t;
