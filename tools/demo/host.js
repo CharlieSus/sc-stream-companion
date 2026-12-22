@@ -15,11 +15,12 @@
       panel('ship', 'Ship', 'side', ['hull', 'shields', 'shield_faces', 'h2', 'qfuel', 'speed', 'g', 'warn_lights'], { titleField: 'ship_name', showIn: SHIP }),
       panel('dials', 'Flight', 'dials', ['speed', 'g', 'hull'], { showIn: SHIP }),
       panel('weapons', 'Weapons', 'rows', ['weapon_rack', 'power', 'assists'], { titleField: 'weapon_preset', showIn: SHIP }),
+      panel('work', 'Now', 'tiles', ['operator_mode', 'speed', 'hull'], { showIn: ['mining', 'salvage', 'scanning'] }),
       panel('strip', 'Ship', 'strip', ['hull', 'shields', 'h2', 'qfuel', 'speed', 'g'], { titleField: 'ship_name', showIn: SHIP }),
     ],
     layout: { width: 1920, height: 1080, items: {
       'panel:vitals': { on: true, x: 20, y: 20 }, 'panel:ship': { on: true, x: 1256, y: 20 }, 'panel:dials': { on: true, x: 760, y: 16 },
-      'panel:weapons': { on: true, x: 1540, y: 250 }, 'panel:strip': { on: true, x: 400, y: 1004 },
+      'panel:weapons': { on: true, x: 1540, y: 250 }, 'panel:work': { on: true, x: 760, y: 200 }, 'panel:strip': { on: true, x: 400, y: 1004 },
       quantum: { on: true, x: 20, y: 250 }, contract: { on: true, x: 20, y: 560 }, session: { on: true, x: 20, y: 860 },
     } },
   };
@@ -34,7 +35,7 @@
   let last = tracker.reduce(game.frame(), 'connected', cfg).state;
 
   const publicConfig = () => ({ ...cfg, game: { addr: '', hasPassphrase: false }, contexts: fields.CONTEXTS, mock: true });
-  const configMsg = () => ({ type: 'config', accent: cfg.accent, style: cfg.style, panels: cfg.panels, layout: cfg.layout, fixedShowIn: cfg.fixedShowIn, catalog: fields.PUBLIC });
+  const configMsg = () => ({ type: 'config', accent: cfg.accent, style: cfg.style, panels: cfg.panels, layout: cfg.layout, layouts: cfg.layouts, fixedShowIn: cfg.fixedShowIn, catalog: fields.PUBLIC });
 
   // Every widget page asks to be told about changes. A page that has been closed is dropped.
   let subs = [];

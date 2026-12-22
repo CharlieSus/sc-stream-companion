@@ -132,6 +132,10 @@
 <section>
   <h2><i>04</i>Place them on your stream</h2>
   <p>Add <b>one</b> Browser source to OBS with the URL and size below, covering the whole scene. Then switch widgets on here and drag them where you want them. Changes show on stream straight away, and you never have to size a widget in OBS. Widgets snap to each other's edges and centers, and to the edges and center of the stream; a pink line shows what they lined up with. Hold <b>Alt</b> while dragging to place one freely.</p>
+  <h3>Sources <small>one is enough for most streams</small></h3>
+  <p><small>Want a different arrangement for another OBS scene? Add a source. Each one has its own name, its own URL and its own places for the widgets.</small></p>
+  <div class="chips" id="sources"></div>
+  <div class="urlrow"><label>Name <input type="text" id="srcName" maxlength="40" size="22"></label><button class="danger" id="srcDelete">Delete this source</button></div>
   <div class="urlrow"><code id="canvasUrl"></code><button id="copyCanvas">Copy URL</button>
     <span>Size <input type="number" id="cw" min="640" max="7680" style="width:86px"> × <input type="number" id="ch" min="360" max="4320" style="width:86px"></span>
     <small>Match your OBS canvas (Settings › Video › Base resolution).</small></div>
@@ -246,7 +250,7 @@ $('restart').onclick = async () => {
   $('restart').textContent = 'Did not come back';
 };
 // Save or load the setup as a file: widgets, layout and look only. The game link and the privacy switches stay on this PC.
-const SETUP_KEYS = ['accent', 'style', 'panels', 'layout', 'fixedShowIn'];
+const SETUP_KEYS = ['accent', 'style', 'panels', 'layout', 'layouts', 'fixedShowIn'];
 $('exportSetup').onclick = () => {
   const data = { app: 'sc-stream-companion', setup: 1 };
   for (const k of SETUP_KEYS) data[k] = cfg[k];
@@ -360,7 +364,11 @@ $('addPanel').onclick = () => {
 // ── 04 Stream layout: one full-screen source, widgets dragged into place ──
 const widgetKeys = () => [...cfg.panels.map((p) => ['panel:' + p.id, p.title || 'Untitled']), ...FIXED.map(([w, n]) => [w, n])];
 const editUrl = (key) => (key.startsWith('panel:') ? `overlay.html?w=panel&id=${key.slice(6)}&stage=1` : `overlay.html?w=${key}&sample=1`);
-const stageScale = () => $('stage').clientWidth / cfg.layout.width;
+// The source being edited: the main one, or one of the extra named ones.
+let curId = 'main';
+const cur = () => (cfg.layouts || []).find((l) => l.id === curId) || cfg.layout;
+const saveLayout = () => save(cur() === cfg.layout ? { layout: cfg.layout } : { layouts: cfg.layouts });
+const stageScale = () => $('stage').clientWidth / cur().width;
 let drag = null;
 function place(el, it) {
   const s = stageScale(), f = el.firstChild;
@@ -371,8 +379,12 @@ function place(el, it) {
   f.style.transform = `scale(${s})`;
 }
 function showLayout() {
-  const L = cfg.layout, stage = $('stage'), keys = widgetKeys();
-  $('canvasUrl').textContent = `${BASE}canvas.html`;
+  const L = cur(), stage = $('stage'), keys = widgetKeys();
+  if (L === cfg.layout) curId = 'main';
+  $('sources').innerHTML = [cfg.layout, ...cfg.layouts].map((l, i) => `<button class="chip ${l === L ? 'on' : ''}" data-id="${i ? l.id : 'main'}">${esc(l.name)}</button>`).join('') + (cfg.layouts.length < 12 ? '<button class="chip" data-id="+">+ Add a source</button>' : '');
+  if (document.activeElement !== $('srcName')) $('srcName').value = L.name;
+  $('srcDelete').hidden = curId === 'main';
+  $('canvasUrl').textContent = `${BASE}canvas.html${curId === 'main' ? '' : '?l=' + curId}`;
   if (document.activeElement !== $('cw')) $('cw').value = L.width;
   if (document.activeElement !== $('ch')) $('ch').value = L.height;
   stage.style.aspectRatio = `${L.width} / ${L.height}`;
@@ -398,25 +410,44 @@ function showLayout() {
 $('layoutList').onclick = (e) => {
   const key = e.target.dataset.key;
   if (!key) return;
-  const items = cfg.layout.items, n = Object.values(items).filter((i) => i.on).length;
+  const items = cur().items, n = Object.values(items).filter((i) => i.on).length;
   items[key] = items[key] ? { ...items[key], on: !items[key].on } : { on: true, x: 40 + n * 40, y: 40 + n * 40 };
-  save({ layout: cfg.layout });
+  saveLayout();
+};
+// Sources: pick one to edit, add one, name it, delete it. The stage is emptied on a switch so every widget is measured afresh.
+$('sources').onclick = (e) => {
+  const id = e.target.dataset.id;
+  if (!id) return;
+  $('stage').replaceChildren();
+  if (id !== '+') { curId = id; return showLayout(); }
+  const l = { id: 's' + Math.random().toString(36).slice(2, 8), name: 'Source ' + (cfg.layouts.length + 2), width: cfg.layout.width, height: cfg.layout.height, items: {} };
+  cfg.layouts.push(l);
+  curId = l.id;
+  save({ layouts: cfg.layouts });
+};
+$('srcName').onchange = () => { cur().name = $('srcName').value; saveLayout(); };
+$('srcDelete').onclick = () => {
+  if (!confirm(`Delete the source "${cur().name}"? An OBS Browser source that uses its URL will show nothing.`)) return;
+  cfg.layouts = cfg.layouts.filter((l) => l.id !== curId);
+  curId = 'main';
+  $('stage').replaceChildren();
+  save({ layouts: cfg.layouts });
 };
 $('copyCanvas').onclick = () => navigator.clipboard.writeText($('canvasUrl').textContent);
-const saveSize = () => { cfg.layout.width = Number($('cw').value); cfg.layout.height = Number($('ch').value); save({ layout: cfg.layout }); };
+const saveSize = () => { cur().width = Number($('cw').value); cur().height = Number($('ch').value); saveLayout(); };
 $('cw').onchange = saveSize;
 $('ch').onchange = saveSize;
 $('stage').addEventListener('pointerdown', (e) => {
   const el = e.target.closest('.item');
   if (!el) return;
-  const it = cfg.layout.items[el.dataset.key];
+  const it = cur().items[el.dataset.key];
   drag = { el, it, sx: e.clientX, sy: e.clientY, ox: it.x, oy: it.y };
   el.classList.add('dragging');
   el.setPointerCapture(e.pointerId);
 });
 // Where a widget's visible panel sits on the stream (the frame around it has a margin, and may be taller than the panel).
 function boxOf(el) {
-  const it = cfg.layout.items[el.dataset.key], f = el.firstChild;
+  const it = cur().items[el.dataset.key], f = el.firstChild;
   let c = null;
   try { c = f.contentWindow.cardBox && f.contentWindow.cardBox(); } catch { /* still loading */ }
   if (!c) c = { l: 10, t: 10, r: f.width - 10, b: f.height - 10 };
@@ -444,7 +475,7 @@ function guide(id, on, css) {
 }
 $('stage').addEventListener('pointermove', (e) => {
   if (!drag) return;
-  const s = stageScale(), L = cfg.layout, f = drag.el.firstChild;
+  const s = stageScale(), L = cur(), f = drag.el.firstChild;
   if (!drag.box) {
     drag.box = boxOf(drag.el);
     drag.others = [...$('stage').querySelectorAll('.item')].filter((el) => el !== drag.el).map(boxOf);
@@ -462,7 +493,7 @@ $('stage').addEventListener('pointermove', (e) => {
   guide('gy', !!sy, sy ? { top: sy.line * s + 'px', left: 0, height: '1px', width: '100%' } : {});
   place(drag.el, drag.it);
 });
-const endDrag = () => { if (!drag) return; drag.el.classList.remove('dragging'); drag = null; guide('gx', false); guide('gy', false); save({ layout: cfg.layout }); };
+const endDrag = () => { if (!drag) return; drag.el.classList.remove('dragging'); drag = null; guide('gx', false); guide('gy', false); saveLayout(); };
 $('stage').addEventListener('pointerup', endDrag);
 $('stage').addEventListener('pointercancel', endDrag);
 addEventListener('resize', () => cfg && showLayout());
@@ -509,7 +540,7 @@ function noteChanges(c) {
 // The panel inside a frame of this size (frames have a 10 px margin, and fullSize adds 2).
 const panelAt = (it, w, h) => ({ l: it.x + 10, r: it.x + w - 12, t: it.y + 10, b: it.y + h - 12 });
 function keepAligned(key, oldW, oldH, newW, newH) {
-  const L = cfg.layout, it = L.items[key], near = (a, b) => Math.abs(a - b) <= 3;
+  const L = cur(), it = L.items[key], near = (a, b) => Math.abs(a - b) <= 3;
   const others = [...$('stage').querySelectorAll('.item')].filter((el) => el.dataset.key !== key && el.firstChild._sized && L.items[el.dataset.key])
     .map((el) => ({ it: L.items[el.dataset.key], w: Number(el.firstChild.width), h: Number(el.firstChild.height) }));
   const axes = [{ p: 'x', lo: 'l', hi: 'r', a: 't', z: 'b', size: L.width, grow: newW - oldW }, { p: 'y', lo: 't', hi: 'b', a: 'l', z: 'r', size: L.height, grow: newH - oldH }];
@@ -564,10 +595,10 @@ setInterval(() => {
       const key = el.dataset.key, mine = f._sized && !drag && Date.now() - (changedAt[key] || 0) < 5000;
       if (mine) { keepAligned(key, Number(f.width), Number(f.height), size.w, size.h); realigned = true; }
       f.width = size.w; f.height = size.h; f._sized = true;
-      if (!drag) place(el, cfg.layout.items[key]);
+      if (!drag) place(el, cur().items[key]);
     }
   }
-  if (realigned) { for (const el of $('stage').querySelectorAll('.item')) place(el, cfg.layout.items[el.dataset.key]); save({ layout: cfg.layout }); }
+  if (realigned) { for (const el of $('stage').querySelectorAll('.item')) place(el, cur().items[el.dataset.key]); saveLayout(); }
 }, 700);
 
 api('/api/fields').then((f) => { fields = f; byId = Object.fromEntries(f.map((x) => [x.id, x])); return api('/api/config'); }).then(show);

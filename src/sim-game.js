@@ -14,6 +14,8 @@ const ACTIONS = [
   { group: 'In a vehicle', id: 'nav', label: 'Nav mode' },
   { group: 'In a vehicle', id: 'combat', label: 'Weapons mode' },
   { group: 'In a vehicle', id: 'mining', label: 'Mining mode' },
+  { group: 'In a vehicle', id: 'salvage', label: 'Salvage mode' },
+  { group: 'In a vehicle', id: 'scanning', label: 'Scanning mode' },
   { group: 'In a vehicle', id: 'lowfuel', label: 'Run low on fuel' },
   { group: 'In a vehicle', id: 'repair', label: 'Repair and refuel' },
   { group: 'Your character', id: 'hurt', label: 'Get hurt' },
@@ -41,6 +43,7 @@ function mark(o) {
   return o;
 }
 
+const MODES = ['combat', 'mining', 'salvage', 'scanning']; // one at a time; clicking the lit one goes back to flight
 const QT = { align: 4, travel: 12, cool: 4 }; // seconds
 const loc = (id) => ({ id, display_name: id });
 const clamp = (x) => Math.max(0, Math.min(1, x));
@@ -50,7 +53,7 @@ function createSim() {
     place: 'pilot', // foot | pilot | turret | rover
     health: 100, intox: 0, downed: false, dead: false,
     hull: 1, faces: [1, 1, 1, 1], hits: 0, hitAt: -1e9, mislUntil: 0,
-    nav: false, mode: 'flight', // flight | combat | mining
+    nav: false, mode: 'flight', // flight | combat | mining | salvage | scanning
     qtAt: null, arrived: false,
     h2: 0.82, qfuel: 0.74,
     contract: null, // { done, total, endsAt, goneAt }
@@ -78,7 +81,7 @@ function createSim() {
       case 'quantum': return s.place === 'pilot' && qtPhase(now) === 'idle' && s.qfuel > 0.15;
       case 'nav': return s.place === 'pilot' && ['idle', 'cooldown'].includes(qtPhase(now));
       case 'combat': return ship();
-      case 'mining': return s.place === 'pilot';
+      case 'mining': case 'salvage': case 'scanning': return s.place === 'pilot';
       case 'hurt': case 'drink': case 'down': return !out();
       case 'heal': return !out() && (s.health < 100 || s.intox > 0);
       case 'die': return !s.dead;
@@ -92,7 +95,7 @@ function createSim() {
   function lit(id) {
     if (['foot', 'pilot', 'turret', 'rover'].includes(id)) return s.place === id;
     if (id === 'nav') return seated() && (s.nav || ['aligning', 'traveling'].includes(qtPhase(Date.now())));
-    if (id === 'combat' || id === 'mining') return seated() && s.mode === id;
+    if (MODES.includes(id)) return seated() && s.mode === id;
     if (id === 'quantum') return ['aligning', 'traveling'].includes(qtPhase(Date.now()));
     if (id === 'down') return s.downed;
     if (id === 'die') return s.dead;
@@ -113,7 +116,7 @@ function createSim() {
     if (id === 'missile') s.mislUntil = now + 5000;
     if (id === 'quantum') { s.qtAt = now; s.arrived = false; s.mode = 'flight'; }
     if (id === 'nav') s.nav = !s.nav;
-    if (id === 'combat' || id === 'mining') s.mode = s.mode === id ? 'flight' : id;
+    if (MODES.includes(id)) s.mode = s.mode === id ? 'flight' : id;
     if (id === 'lowfuel') { s.h2 = 0.09; s.qfuel = Math.min(s.qfuel, 0.08); }
     if (id === 'repair') { s.hull = 1; s.faces = [1, 1, 1, 1]; s.h2 = 1; s.qfuel = 1; }
     if (id === 'hurt') { s.health -= 30; if (s.health <= 0) act('down'); }
@@ -167,7 +170,7 @@ function createSim() {
           locomotion: seated() ? 'ACTOR_LOCOMOTION_STATE_SEATED' : 'ACTOR_LOCOMOTION_STATE_ON_FOOT',
           crew_role: s.place === 'turret' ? 'ACTOR_CREW_ROLE_GUNNER' : seated() ? 'ACTOR_CREW_ROLE_PILOT' : 'ACTOR_CREW_ROLE_UNSPECIFIED',
           seat_name: s.place === 'turret' ? 'Turret' : seated() ? 'Pilot' : '',
-          operator_mode: 'ACTOR_OPERATOR_MODE_' + (!seated() ? 'INACTIVE' : s.place === 'turret' ? 'TURRET' : s.mode === 'combat' ? 'COMBAT' : s.mode === 'mining' ? 'MINING' : 'FLIGHT'),
+          operator_mode: 'ACTOR_OPERATOR_MODE_' + (!seated() ? 'INACTIVE' : s.place === 'turret' ? 'TURRET' : s.mode === 'flight' ? 'FLIGHT' : s.mode.toUpperCase()),
           uec_balance: s.uec,
           location: { hierarchy: where, armistice_zone: !seated() && !s.arrived },
           tracked_contract: s.contract ? {

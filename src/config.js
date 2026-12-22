@@ -17,7 +17,9 @@ const DEFAULTS = {
   style: { opacity: 78, font: 'bahnschrift', corners: 'cut', ghost: false, pulse: false, edgeSlide: false, shieldPlus: false, liveTrace: false },
   panels: DEFAULT_PANELS,
   // One full-screen Browser source: which widgets are on it and where.
-  layout: { width: 1920, height: 1080, items: {} },
+  layout: { name: 'Main', width: 1920, height: 1080, items: {} },
+  // More sources, each with its own name and its own places for the widgets (for other OBS scenes). None until added.
+  layouts: [],
   // When each ready-made widget is on screen. An empty list means always.
   fixedShowIn: { quantum: [], contract: [], session: [], location: [] },
 };
@@ -31,14 +33,22 @@ function cleanStyle(s = {}) {
     ghost: s.ghost === true, pulse: s.pulse === true, edgeSlide: s.edgeSlide === true, shieldPlus: s.shieldPlus === true, liveTrace: s.liveTrace === true,
   };
 }
-function cleanLayout(l = {}) {
+function cleanLayout(l = {}, name = 'Main') {
   const width = num(l.width, 640, 7680, 1920), height = num(l.height, 360, 4320, 1080);
   const items = {};
   for (const [key, it] of Object.entries(l.items || {}).slice(0, 40)) {
     if (!/^panel:[a-z0-9_-]{1,24}$/.test(key) && !FIXED_WIDGETS.includes(key)) continue;
     items[key] = { on: !!(it && it.on), x: num(it && it.x, 0, width, 40), y: num(it && it.y, 0, height, 40) };
   }
-  return { width, height, items };
+  return { name: (typeof l.name === 'string' && l.name.trim().slice(0, 40)) || name, width, height, items };
+}
+function cleanLayouts(list) {
+  const out = [];
+  for (const l of Array.isArray(list) ? list.slice(0, 12) : []) {
+    if (!l || typeof l.id !== 'string' || !/^[a-z0-9_-]{1,24}$/.test(l.id) || l.id === 'main' || out.some((o) => o.id === l.id)) continue;
+    out.push({ id: l.id, ...cleanLayout(l, 'Source ' + (out.length + 2)) });
+  }
+  return out;
 }
 const cleanFixed = (f = {}) => Object.fromEntries(FIXED_WIDGETS.map((w) => [w, cleanContexts(f[w])]));
 
@@ -51,6 +61,7 @@ function fromSaved(saved = {}) {
     style: cleanStyle(saved.style),
     panels: cleanPanels(saved.panels || DEFAULT_PANELS),
     layout: cleanLayout(saved.layout),
+    layouts: cleanLayouts(saved.layouts),
     fixedShowIn: cleanFixed(saved.fixedShowIn),
   };
 }
@@ -63,9 +74,10 @@ function applyPatch(cfg, patch) {
   if (patch.style) cfg.style = cleanStyle({ ...cfg.style, ...patch.style });
   if (Array.isArray(patch.panels)) cfg.panels = cleanPanels(patch.panels);
   if (patch.layout) cfg.layout = cleanLayout(patch.layout);
+  if (Array.isArray(patch.layouts)) cfg.layouts = cleanLayouts(patch.layouts);
   if (patch.fixedShowIn) cfg.fixedShowIn = cleanFixed({ ...cfg.fixedShowIn, ...patch.fixedShowIn });
-  // A deleted widget leaves the stream layout too.
-  for (const key of Object.keys(cfg.layout.items)) if (key.startsWith('panel:') && !cfg.panels.some((p) => 'panel:' + p.id === key)) delete cfg.layout.items[key];
+  // A deleted widget leaves every source too.
+  for (const l of [cfg.layout, ...cfg.layouts]) for (const key of Object.keys(l.items)) if (key.startsWith('panel:') && !cfg.panels.some((p) => 'panel:' + p.id === key)) delete l.items[key];
 }
 
 module.exports = { DEFAULTS, fromSaved, applyPatch };

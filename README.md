@@ -46,6 +46,8 @@ Ship values include a weapon rack (each weapon: powered, ready), power lamps and
 
 Add a single full-screen Browser source, then drag widgets into place on the setup page. They snap to each other and to the edges of the screen, and changes show on stream straight away. If you change how a widget looks and its size changes, it stays lined up with whatever it was snapped to.
 
+One source is enough for most streams. If you want a different arrangement for another OBS scene (say, a busy one for flying and a quiet one for chatting), add more sources on the setup page. Each has its own name, its own address and its own places for the widgets.
+
 ![Layout editor](docs/layout.png)
 
 ![A whole layout](docs/stream.png)

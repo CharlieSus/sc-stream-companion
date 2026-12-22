@@ -13,12 +13,15 @@
 <script>
 // One Browser source for the whole stream. Widgets are placed on the setup page; this page
 // shows each one at its saved position and sizes it to fit.
+// canvas.html is the main source; canvas.html?l=<id> is one of the extra named sources.
+const which = new URLSearchParams(location.search).get('l');
 const frames = new Map();
 let layout = null, look = {};
 const src = (key) => (key.startsWith('panel:') ? `overlay.html?w=panel&id=${key.slice(6)}` : `overlay.html?w=${key}`);
 function apply(config) {
   if (!config || !config.layout) return;
-  layout = config.layout;
+  // A source that has been deleted shows nothing.
+  layout = which ? (config.layouts || []).find((l) => l.id === which) || { width: 1920, height: 1080, items: {} } : config.layout;
   look = config.style || {};
   for (const [key, it] of Object.entries(layout.items)) {
     let f = frames.get(key);

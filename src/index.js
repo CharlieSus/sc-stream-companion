@@ -29,7 +29,7 @@ const PORT = Number(arg('--port')) || cfg.port;
 const saveConfig = () => fs.writeFileSync(CONFIG_PATH, JSON.stringify(cfg, null, 2));
 // The passphrase never leaves this process: the setup page only learns whether one is set.
 const publicConfig = () => ({ ...cfg, game: { addr: cfg.game.addr, hasPassphrase: !!cfg.game.passphrase }, contexts: CONTEXTS, mock: MOCK });
-const configMsg = () => ({ type: 'config', accent: cfg.accent, style: cfg.style, panels: cfg.panels, layout: cfg.layout, fixedShowIn: cfg.fixedShowIn, catalog: FIELD_CATALOG });
+const configMsg = () => ({ type: 'config', accent: cfg.accent, style: cfg.style, panels: cfg.panels, layout: cfg.layout, layouts: cfg.layouts, fixedShowIn: cfg.fixedShowIn, catalog: FIELD_CATALOG });
 
 const telemetry = new TelemetryClient();
 const tracker = new Tracker();

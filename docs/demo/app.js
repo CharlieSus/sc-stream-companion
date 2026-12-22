@@ -378,7 +378,9 @@ const DEFAULTS = {
   style: { opacity: 78, font: 'bahnschrift', corners: 'cut', ghost: false, pulse: false, edgeSlide: false, shieldPlus: false, liveTrace: false },
   panels: DEFAULT_PANELS,
   // One full-screen Browser source: which widgets are on it and where.
-  layout: { width: 1920, height: 1080, items: {} },
+  layout: { name: 'Main', width: 1920, height: 1080, items: {} },
+  // More sources, each with its own name and its own places for the widgets (for other OBS scenes). None until added.
+  layouts: [],
   // When each ready-made widget is on screen. An empty list means always.
   fixedShowIn: { quantum: [], contract: [], session: [], location: [] },
 };
@@ -392,14 +394,22 @@ function cleanStyle(s = {}) {
     ghost: s.ghost === true, pulse: s.pulse === true, edgeSlide: s.edgeSlide === true, shieldPlus: s.shieldPlus === true, liveTrace: s.liveTrace === true,
   };
 }
-function cleanLayout(l = {}) {
+function cleanLayout(l = {}, name = 'Main') {
   const width = num(l.width, 640, 7680, 1920), height = num(l.height, 360, 4320, 1080);
   const items = {};
   for (const [key, it] of Object.entries(l.items || {}).slice(0, 40)) {
     if (!/^panel:[a-z0-9_-]{1,24}$/.test(key) && !FIXED_WIDGETS.includes(key)) continue;
     items[key] = { on: !!(it && it.on), x: num(it && it.x, 0, width, 40), y: num(it && it.y, 0, height, 40) };
   }
-  return { width, height, items };
+  return { name: (typeof l.name === 'string' && l.name.trim().slice(0, 40)) || name, width, height, items };
+}
+function cleanLayouts(list) {
+  const out = [];
+  for (const l of Array.isArray(list) ? list.slice(0, 12) : []) {
+    if (!l || typeof l.id !== 'string' || !/^[a-z0-9_-]{1,24}$/.test(l.id) || l.id === 'main' || out.some((o) => o.id === l.id)) continue;
+    out.push({ id: l.id, ...cleanLayout(l, 'Source ' + (out.length + 2)) });
+  }
+  return out;
 }
 const cleanFixed = (f = {}) => Object.fromEntries(FIXED_WIDGETS.map((w) => [w, cleanContexts(f[w])]));
 
@@ -412,6 +422,7 @@ function fromSaved(saved = {}) {
     style: cleanStyle(saved.style),
     panels: cleanPanels(saved.panels || DEFAULT_PANELS),
     layout: cleanLayout(saved.layout),
+    layouts: cleanLayouts(saved.layouts),
     fixedShowIn: cleanFixed(saved.fixedShowIn),
   };
 }
@@ -424,9 +435,10 @@ function applyPatch(cfg, patch) {
   if (patch.style) cfg.style = cleanStyle({ ...cfg.style, ...patch.style });
   if (Array.isArray(patch.panels)) cfg.panels = cleanPanels(patch.panels);
   if (patch.layout) cfg.layout = cleanLayout(patch.layout);
+  if (Array.isArray(patch.layouts)) cfg.layouts = cleanLayouts(patch.layouts);
   if (patch.fixedShowIn) cfg.fixedShowIn = cleanFixed({ ...cfg.fixedShowIn, ...patch.fixedShowIn });
-  // A deleted widget leaves the stream layout too.
-  for (const key of Object.keys(cfg.layout.items)) if (key.startsWith('panel:') && !cfg.panels.some((p) => 'panel:' + p.id === key)) delete cfg.layout.items[key];
+  // A deleted widget leaves every source too.
+  for (const l of [cfg.layout, ...cfg.layouts]) for (const key of Object.keys(l.items)) if (key.startsWith('panel:') && !cfg.panels.some((p) => 'panel:' + p.id === key)) delete l.items[key];
 }
 
 module.exports = { DEFAULTS, fromSaved, applyPatch };
@@ -449,6 +461,8 @@ const ACTIONS = [
   { group: 'In a vehicle', id: 'nav', label: 'Nav mode' },
   { group: 'In a vehicle', id: 'combat', label: 'Weapons mode' },
   { group: 'In a vehicle', id: 'mining', label: 'Mining mode' },
+  { group: 'In a vehicle', id: 'salvage', label: 'Salvage mode' },
+  { group: 'In a vehicle', id: 'scanning', label: 'Scanning mode' },
   { group: 'In a vehicle', id: 'lowfuel', label: 'Run low on fuel' },
   { group: 'In a vehicle', id: 'repair', label: 'Repair and refuel' },
   { group: 'Your character', id: 'hurt', label: 'Get hurt' },
@@ -476,6 +490,7 @@ function mark(o) {
   return o;
 }
 
+const MODES = ['combat', 'mining', 'salvage', 'scanning']; // one at a time; clicking the lit one goes back to flight
 const QT = { align: 4, travel: 12, cool: 4 }; // seconds
 const loc = (id) => ({ id, display_name: id });
 const clamp = (x) => Math.max(0, Math.min(1, x));
@@ -485,7 +500,7 @@ function createSim() {
     place: 'pilot', // foot | pilot | turret | rover
     health: 100, intox: 0, downed: false, dead: false,
     hull: 1, faces: [1, 1, 1, 1], hits: 0, hitAt: -1e9, mislUntil: 0,
-    nav: false, mode: 'flight', // flight | combat | mining
+    nav: false, mode: 'flight', // flight | combat | mining | salvage | scanning
     qtAt: null, arrived: false,
     h2: 0.82, qfuel: 0.74,
     contract: null, // { done, total, endsAt, goneAt }
@@ -513,7 +528,7 @@ function createSim() {
       case 'quantum': return s.place === 'pilot' && qtPhase(now) === 'idle' && s.qfuel > 0.15;
       case 'nav': return s.place === 'pilot' && ['idle', 'cooldown'].includes(qtPhase(now));
       case 'combat': return ship();
-      case 'mining': return s.place === 'pilot';
+      case 'mining': case 'salvage': case 'scanning': return s.place === 'pilot';
       case 'hurt': case 'drink': case 'down': return !out();
       case 'heal': return !out() && (s.health < 100 || s.intox > 0);
       case 'die': return !s.dead;
@@ -527,7 +542,7 @@ function createSim() {
   function lit(id) {
     if (['foot', 'pilot', 'turret', 'rover'].includes(id)) return s.place === id;
     if (id === 'nav') return seated() && (s.nav || ['aligning', 'traveling'].includes(qtPhase(Date.now())));
-    if (id === 'combat' || id === 'mining') return seated() && s.mode === id;
+    if (MODES.includes(id)) return seated() && s.mode === id;
     if (id === 'quantum') return ['aligning', 'traveling'].includes(qtPhase(Date.now()));
     if (id === 'down') return s.downed;
     if (id === 'die') return s.dead;
@@ -548,7 +563,7 @@ function createSim() {
     if (id === 'missile') s.mislUntil = now + 5000;
     if (id === 'quantum') { s.qtAt = now; s.arrived = false; s.mode = 'flight'; }
     if (id === 'nav') s.nav = !s.nav;
-    if (id === 'combat' || id === 'mining') s.mode = s.mode === id ? 'flight' : id;
+    if (MODES.includes(id)) s.mode = s.mode === id ? 'flight' : id;
     if (id === 'lowfuel') { s.h2 = 0.09; s.qfuel = Math.min(s.qfuel, 0.08); }
     if (id === 'repair') { s.hull = 1; s.faces = [1, 1, 1, 1]; s.h2 = 1; s.qfuel = 1; }
     if (id === 'hurt') { s.health -= 30; if (s.health <= 0) act('down'); }
@@ -602,7 +617,7 @@ function createSim() {
           locomotion: seated() ? 'ACTOR_LOCOMOTION_STATE_SEATED' : 'ACTOR_LOCOMOTION_STATE_ON_FOOT',
           crew_role: s.place === 'turret' ? 'ACTOR_CREW_ROLE_GUNNER' : seated() ? 'ACTOR_CREW_ROLE_PILOT' : 'ACTOR_CREW_ROLE_UNSPECIFIED',
           seat_name: s.place === 'turret' ? 'Turret' : seated() ? 'Pilot' : '',
-          operator_mode: 'ACTOR_OPERATOR_MODE_' + (!seated() ? 'INACTIVE' : s.place === 'turret' ? 'TURRET' : s.mode === 'combat' ? 'COMBAT' : s.mode === 'mining' ? 'MINING' : 'FLIGHT'),
+          operator_mode: 'ACTOR_OPERATOR_MODE_' + (!seated() ? 'INACTIVE' : s.place === 'turret' ? 'TURRET' : s.mode === 'flight' ? 'FLIGHT' : s.mode.toUpperCase()),
           uec_balance: s.uec,
           location: { hierarchy: where, armistice_zone: !seated() && !s.arrived },
           tracked_contract: s.contract ? {
